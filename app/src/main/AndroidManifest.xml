@@ -5,7 +5,11 @@
         android:name=".GymDayApp"
         android:allowBackup="true"
         android:label="GymDay"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">\n        <provider\n            android:name="androidx.startup.InitializationProvider"\n            android:authorities="${applicationId}.androidx-startup"\n            tools:node="remove" />
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            tools:node="remove" />
         <activity
             android:name=".MainActivity"
             android:exported="true">
