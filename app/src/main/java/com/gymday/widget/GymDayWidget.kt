@@ -2,12 +2,14 @@ package com.gymday.widget
 
 import android.content.Context
 import androidx.glance.*
+import androidx.glance.action.clickable
 import androidx.glance.appwidget.*
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.layout.*
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import androidx.glance.unit.dp
 import android.content.Intent
 import android.net.Uri
 import com.gymday.MainActivity
