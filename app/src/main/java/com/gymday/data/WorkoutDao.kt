@@ -1,0 +1,31 @@
+package com.gymday.data
+
+import androidx.room.*
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface WorkoutDao {
+    @Query("SELECT * FROM workouts ORDER BY dayOfWeek")
+    fun observeWorkouts(): Flow<List<WorkoutEntity>>
+
+    @Query("SELECT * FROM workouts WHERE dayOfWeek = :day")
+    fun observeWorkout(day: Int): Flow<WorkoutEntity?>
+
+    @Query("SELECT * FROM exercises WHERE dayOfWeek = :day ORDER BY id")
+    fun observeExercises(day: Int): Flow<List<ExerciseEntity>>
+
+    @Query("SELECT * FROM exercises WHERE dayOfWeek = :day ORDER BY id")
+    suspend fun getExercises(day: Int): List<ExerciseEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertWorkout(workout: WorkoutEntity)
+
+    @Insert
+    suspend fun insertExercise(exercise: ExerciseEntity): Long
+
+    @Update
+    suspend fun updateExercise(exercise: ExerciseEntity)
+
+    @Query("DELETE FROM exercises WHERE id = :id")
+    suspend fun deleteExercise(id: Long)
+}
