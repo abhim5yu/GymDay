@@ -9,7 +9,7 @@ import androidx.glance.layout.*
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import androidx.glance.unit.dp
+import androidx.compose.ui.unit.dp
 import android.content.Intent
 import android.net.Uri
 import com.gymday.MainActivity
