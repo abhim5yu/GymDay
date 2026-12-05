@@ -1,10 +1,12 @@
 package com.gymday
 
 import android.app.Application
+import androidx.glance.appwidget.updateAll
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.gymday.data.NutritionRepository
 import com.gymday.data.WorkoutRepository
+import com.gymday.widget.GymDayWidget
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +29,11 @@ class GymDayApp : Application(), Configuration.Provider {
         appScope.launch {
             workoutRepository.ensureSeeded()
             nutritionRepository.ensureSeeded()
+            // Refresh any placed widgets once data exists, so they never sit empty after install.
+            try {
+                GymDayWidget().updateAll(this@GymDayApp)
+            } catch (_: Exception) {
+            }
         }
     }
 }
