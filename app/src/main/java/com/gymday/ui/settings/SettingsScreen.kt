@@ -29,6 +29,8 @@ import com.gymday.update.UpdateViewModel
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
+    themeMode: String = "system",
+    onThemeChange: (String) -> Unit = {},
     vm: SettingsViewModel = hiltViewModel(),
     updateVm: UpdateViewModel = hiltViewModel()
 ) {
@@ -42,23 +44,39 @@ fun SettingsScreen(
     )
 
     Column(
-        Modifier
-            .fillMaxSize()
-            .background(Background)
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp)
+        Modifier.fillMaxSize().background(Background).verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Back", tint = TextPrimary) }
-            Text("Settings", fontWeight = FontWeight.Black, fontSize = 28.sp, letterSpacing = (-0.5).sp, color = TextPrimary)
+            Text("Settings", fontWeight = FontWeight.Bold, fontSize = 28.sp, letterSpacing = (-0.5).sp, color = TextPrimary)
         }
-        Spacer(Modifier.height(18.dp))
+
+        SectionLabel("Appearance")
+        Column(Modifier.fillMaxWidth().premiumCard().padding(18.dp)) {
+            Text("Theme", color = TextPrimary, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(5.dp))
+            Text("Choose how GymDay looks.", color = TextSecondary, fontSize = 13.sp)
+            Spacer(Modifier.height(14.dp))
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                listOf("system" to "System", "light" to "Light", "dark" to "Dark").forEachIndexed { index, option ->
+                    SegmentedButton(
+                        selected = themeMode == option.first,
+                        onClick = { onThemeChange(option.first) },
+                        shape = SegmentedButtonDefaults.itemShape(index, 3)
+                    ) { Text(option.second) }
+                }
+            }
+        }
 
         SectionLabel("Reminder")
-        Spacer(Modifier.height(10.dp))
-        Column(Modifier.fillMaxWidth().premiumCard(24.dp).padding(18.dp)) {
+        Column(Modifier.fillMaxWidth().premiumCard().padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Daily workout reminder", Modifier.weight(1f), color = TextPrimary, fontWeight = FontWeight.Bold)
+                Column(Modifier.weight(1f)) {
+                    Text("Daily workout reminder", color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                    Text("A gentle nudge to stay on schedule.", color = TextSecondary, fontSize = 12.sp)
+                }
                 Switch(
                     checked = reminder.enabled, onCheckedChange = { vm.save(reminder.copy(enabled = it)) },
                     colors = SwitchDefaults.colors(checkedTrackColor = NeonLime, checkedThumbColor = Color.Black)
@@ -66,32 +84,26 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    hour, { hour = it.take(2) }, label = { Text("Hour (0-23)") },
-                    modifier = Modifier.weight(1f), colors = fieldColors, singleLine = true
-                )
-                OutlinedTextField(
-                    minute, { minute = it.take(2) }, label = { Text("Minute") },
-                    modifier = Modifier.weight(1f), colors = fieldColors, singleLine = true
-                )
+                OutlinedTextField(hour, { hour = it.filter(Char::isDigit).take(2) }, label = { Text("Hour (0–23)") },
+                    modifier = Modifier.weight(1f), colors = fieldColors, singleLine = true)
+                OutlinedTextField(minute, { minute = it.filter(Char::isDigit).take(2) }, label = { Text("Minute") },
+                    modifier = Modifier.weight(1f), colors = fieldColors, singleLine = true)
             }
             Spacer(Modifier.height(14.dp))
             AccentButton(
                 text = "Save reminder time",
                 onClick = {
-                    vm.save(
-                        ReminderSettings(
-                            reminder.enabled, hour.toIntOrNull()?.coerceIn(0, 23) ?: 18, minute.toIntOrNull()?.coerceIn(0, 59) ?: 0
-                        )
-                    )
+                    vm.save(ReminderSettings(
+                        reminder.enabled,
+                        hour.toIntOrNull()?.coerceIn(0, 23) ?: 18,
+                        minute.toIntOrNull()?.coerceIn(0, 59) ?: 0
+                    ))
                 },
                 modifier = Modifier.fillMaxWidth()
             )
         }
 
-        Spacer(Modifier.height(24.dp))
         SectionLabel("App updates")
-        Spacer(Modifier.height(10.dp))
         UpdateCard(updateVm)
     }
 }
@@ -101,17 +113,16 @@ private fun UpdateCard(vm: UpdateViewModel) {
     val state by vm.state.collectAsState()
     val context = LocalContext.current
 
-    Column(Modifier.fillMaxWidth().premiumCard(24.dp).padding(18.dp)) {
+    Column(Modifier.fillMaxWidth().premiumCard().padding(18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.SystemUpdate, null, tint = NeonLime)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("D-DAY", color = TextPrimary, fontWeight = FontWeight.ExtraBold)
+                Text("GYMDAY", color = TextPrimary, fontWeight = FontWeight.Bold)
                 Text("Version ${vm.versionName} • build ${vm.currentBuild}", color = TextSecondary, fontSize = 13.sp)
             }
         }
         Spacer(Modifier.height(14.dp))
-
         when (val s = state) {
             UpdateState.Idle -> Unit
             UpdateState.Checking -> {
@@ -122,9 +133,7 @@ private fun UpdateCard(vm: UpdateViewModel) {
             UpdateState.UpToDate -> Text("You're on the latest version.", color = NeonLime, fontWeight = FontWeight.Bold)
             is UpdateState.Available -> {
                 Text("Update available: ${s.release.title}", color = TextPrimary, fontWeight = FontWeight.Bold)
-                if (s.release.sizeBytes > 0) {
-                    Text("%.1f MB".format(s.release.sizeBytes / 1_048_576.0), color = TextSecondary, fontSize = 13.sp)
-                }
+                if (s.release.sizeBytes > 0) Text("%.1f MB".format(s.release.sizeBytes / 1_048_576.0), color = TextSecondary, fontSize = 13.sp)
                 if (s.release.notes.isNotBlank()) {
                     Spacer(Modifier.height(6.dp))
                     Text(s.release.notes, color = TextSecondary, fontSize = 12.sp, maxLines = 6, overflow = TextOverflow.Ellipsis)
@@ -136,28 +145,18 @@ private fun UpdateCard(vm: UpdateViewModel) {
                 LinearProgressIndicator(progress = { s.progress }, modifier = Modifier.fillMaxWidth(), color = NeonLime, trackColor = SurfaceAlt)
             }
             is UpdateState.Ready -> Text("Download complete. Ready to install.", color = NeonLime, fontWeight = FontWeight.Bold)
-            is UpdateState.Error -> Text(s.message, color = Color(0xFFFF6B6B), fontSize = 13.sp)
+            is UpdateState.Error -> Text(s.message, color = Color(0xFFCC4545), fontSize = 13.sp)
         }
-
         Spacer(Modifier.height(14.dp))
         when (val s = state) {
-            is UpdateState.Available -> AccentButton(
-                "Download update", { vm.download() }, Modifier.fillMaxWidth(), Icons.Default.Download
-            )
-            is UpdateState.Ready -> AccentButton(
-                "Install update",
-                {
-                    // Android asks once for "install unknown apps" permission for this app.
-                    if (vm.canInstall()) context.startActivity(vm.installIntent(s.file))
-                    else context.startActivity(vm.unknownSourcesIntent())
-                },
-                Modifier.fillMaxWidth(), Icons.Default.SystemUpdate
-            )
+            is UpdateState.Available -> AccentButton("Download update", { vm.download() }, Modifier.fillMaxWidth(), Icons.Default.Download)
+            is UpdateState.Ready -> AccentButton("Install update", {
+                if (vm.canInstall()) context.startActivity(vm.installIntent(s.file))
+                else context.startActivity(vm.unknownSourcesIntent())
+            }, Modifier.fillMaxWidth(), Icons.Default.SystemUpdate)
             is UpdateState.Downloading -> AccentButton("Downloading…", {}, Modifier.fillMaxWidth(), enabled = false)
             UpdateState.Checking -> AccentButton("Checking…", {}, Modifier.fillMaxWidth(), enabled = false)
-            else -> AccentButton(
-                "Check for updates", { vm.check() }, Modifier.fillMaxWidth(), Icons.Default.Refresh
-            )
+            else -> AccentButton("Check for updates", { vm.check() }, Modifier.fillMaxWidth(), Icons.Default.Refresh)
         }
     }
 }
