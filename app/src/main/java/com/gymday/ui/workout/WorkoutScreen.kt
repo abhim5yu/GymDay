@@ -5,9 +5,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -42,36 +44,74 @@ fun WorkoutScreen(day: Int, onBack: () -> Unit, vm: WorkoutViewModel = hiltViewM
     var split by remember(workout) { mutableStateOf(workout?.splitName ?: "") }
     var showAdd by remember { mutableStateOf(false) }
     LaunchedEffect(day) { vm.selectDay(day) }
+    val completed = exercises.count { it.isCompleted }
 
-    Column(Modifier.fillMaxSize().background(Background).padding(18.dp)) {
+    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 20.dp, vertical = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Back", tint = TextPrimary) }
-            Column {
-                Text(dayNames[day - 1].uppercase(), fontWeight = FontWeight.Black, fontSize = 20.sp, color = TextPrimary)
-                Text("TRAINING LOG", color = TextSecondary, fontSize = 11.sp)
+            Column(Modifier.weight(1f)) {
+                Text("WORKOUT PLAN", color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                Text(dayNames[day - 1], fontWeight = FontWeight.Bold, fontSize = 25.sp, color = TextPrimary)
+            }
+            Box(Modifier.clip(CircleShape).background(SurfaceAlt).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                Text("DAY $day", color = NeonLime, fontWeight = FontWeight.Bold, fontSize = 11.sp)
             }
         }
-        Spacer(Modifier.height(10.dp))
-        OutlinedTextField(
-            value = split, onValueChange = { split = it },
-            label = { Text("Workout split name") }, modifier = Modifier.fillMaxWidth(),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary, focusedBorderColor = NeonLime
+        Spacer(Modifier.height(14.dp))
+        Row(Modifier.fillMaxWidth().premiumCard(20.dp).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("SESSION PROGRESS", color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Spacer(Modifier.height(6.dp))
+                Text("$completed / ${exercises.size} completed", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 19.sp)
+                Spacer(Modifier.height(10.dp))
+                LinearProgressIndicator(
+                    progress = { if (exercises.isEmpty()) 0f else completed.toFloat() / exercises.size },
+                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
+                    color = NeonLime, trackColor = SurfaceAlt
+                )
+            }
+            Spacer(Modifier.width(16.dp))
+            Text(if (exercises.isEmpty()) "—" else "${(completed * 100 / exercises.size)}%", color = NeonLime, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+        }
+        Spacer(Modifier.height(14.dp))
+        Column(Modifier.fillMaxWidth().premiumCard(20.dp).padding(16.dp)) {
+            Text("WORKOUT NAME", color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = split, onValueChange = { split = it },
+                placeholder = { Text("e.g. Push day") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary,
+                    focusedBorderColor = NeonLime, unfocusedBorderColor = Border
+                )
             )
-        )
-        Button(
-            onClick = { vm.saveSplit(split) }, modifier = Modifier.padding(top = 8.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = NeonLime, contentColor = Color.Black)
-        ) { Text("Save split") }
-        Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("EXERCISES", Modifier.weight(1f), fontWeight = FontWeight.Bold, color = TextPrimary)
-            OutlinedButton(onClick = { showAdd = true }) { Icon(Icons.Default.Add, null); Text(" Add") }
+            Spacer(Modifier.height(10.dp))
+            AccentButton("Save workout name", { vm.saveSplit(split) }, Modifier.fillMaxWidth())
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Exercises", color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("${exercises.size} in this session", color = TextSecondary, fontSize = 12.sp)
+            }
+            FilledTonalButton(onClick = { showAdd = true }, colors = ButtonDefaults.filledTonalButtonColors(containerColor = NeonLime, contentColor = MaterialTheme.colorScheme.onPrimary)) {
+                Icon(Icons.Default.Add, null)
+                Spacer(Modifier.width(5.dp))
+                Text("Add exercise")
+            }
         }
         if (exercises.isEmpty()) {
-            Text("No exercises yet. Tap Add to build out this day.", color = TextSecondary, fontSize = 13.sp)
-        }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(exercises, key = { it.id }) { item -> ExerciseCard(item, vm) }
+            Column(Modifier.fillMaxWidth().premiumCard(18.dp).padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.Default.FitnessCenter, null, tint = TextSecondary, modifier = Modifier.size(30.dp))
+                Spacer(Modifier.height(8.dp))
+                Text("No exercises yet", color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                Text("Add your first exercise to build this session.", color = TextSecondary, fontSize = 12.sp)
+            }
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
+                items(exercises, key = { it.id }) { item -> ExerciseCard(item, vm) }
+            }
         }
     }
     if (showAdd) AddExerciseDialog(
@@ -84,44 +124,34 @@ fun WorkoutScreen(day: Int, onBack: () -> Unit, vm: WorkoutViewModel = hiltViewM
 @Composable
 private fun ExerciseCard(item: ExerciseEntity, vm: WorkoutViewModel) {
     var expanded by remember { mutableStateOf(false) }
-    val bg = if (item.isCompleted) SurfaceAlt else Surface
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .border(1.dp, if (item.isCompleted) NeonLime else Border, RoundedCornerShape(18.dp))
-            .background(bg, RoundedCornerShape(18.dp))
-            .padding(14.dp)
-    ) {
+    Column(Modifier.fillMaxWidth().premiumCard(18.dp).padding(13.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (item.mediaPath != null) {
                 AsyncImage(
                     model = File(item.mediaPath), contentDescription = item.name,
-                    modifier = Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)),
+                    modifier = Modifier.size(58.dp).clip(RoundedCornerShape(14.dp)),
                     contentScale = ContentScale.Crop
                 )
             } else {
-                Box(
-                    Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(SurfaceAlt),
-                    contentAlignment = Alignment.Center
-                ) { Icon(Icons.Default.FitnessCenter, null, tint = TextSecondary) }
+                Box(Modifier.size(58.dp).clip(RoundedCornerShape(14.dp)).background(SurfaceAlt), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.FitnessCenter, null, tint = TextSecondary)
+                }
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(item.name, fontWeight = FontWeight.Bold, color = TextPrimary)
-                Text(
-                    "${item.sets} sets  •  ${item.reps} reps  •  ${item.weight.ifBlank { "Bodyweight" }}",
-                    color = TextSecondary, fontSize = 13.sp
-                )
+                Text(item.name, fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 15.sp)
+                Spacer(Modifier.height(3.dp))
+                Text("${item.sets} sets  ·  ${item.reps} reps", color = TextSecondary, fontSize = 12.sp)
+                Text(item.weight.ifBlank { "Bodyweight" }, color = NeonLime, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             }
             Checkbox(
                 checked = item.isCompleted, onCheckedChange = { vm.toggle(item) },
-                colors = CheckboxDefaults.colors(checkedColor = NeonLime, checkmarkColor = Color.Black)
+                colors = CheckboxDefaults.colors(checkedColor = NeonLime, checkmarkColor = MaterialTheme.colorScheme.onPrimary)
             )
             IconButton(onClick = { expanded = !expanded }) { Icon(Icons.Default.ExpandMore, "Details", tint = TextSecondary) }
-            IconButton(onClick = { vm.delete(item.id) }) { Icon(Icons.Default.DeleteOutline, "Delete", tint = TextSecondary) }
         }
         if (expanded) {
-            Spacer(Modifier.height(10.dp))
+            HorizontalDivider(color = Border, modifier = Modifier.padding(vertical = 10.dp))
             if (item.targetMuscles.isNotBlank()) {
                 Text("TARGET MUSCLES", color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Text(item.targetMuscles, color = TextPrimary, fontSize = 13.sp)
@@ -137,6 +167,11 @@ private fun ExerciseCard(item: ExerciseEntity, vm: WorkoutViewModel) {
             if (item.notes.isNotBlank()) {
                 Text("NOTES", color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Text(item.notes, color = TextPrimary, fontSize = 13.sp)
+            }
+            TextButton(onClick = { vm.delete(item.id) }, modifier = Modifier.align(Alignment.End)) {
+                Icon(Icons.Default.DeleteOutline, null)
+                Spacer(Modifier.width(4.dp))
+                Text("Delete exercise")
             }
         }
     }
