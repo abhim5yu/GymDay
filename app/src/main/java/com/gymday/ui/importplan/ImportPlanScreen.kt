@@ -10,6 +10,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.*
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import com.gymday.data.PlanPrompt
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,6 +30,8 @@ fun ImportPlanScreen(onBack: () -> Unit, vm: ImportPlanViewModel = hiltViewModel
     val nutritionPreview by vm.nutritionPreview.collectAsState()
     val saved by vm.saved.collectAsState()
     val error by vm.error.collectAsState()
+    val clipboard = LocalClipboardManager.current
+    var promptCopied by remember { mutableStateOf(false) }
     val dayNames = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
     Column(Modifier.fillMaxSize().background(Background).padding(18.dp)) {
@@ -44,13 +49,23 @@ fun ImportPlanScreen(onBack: () -> Unit, vm: ImportPlanViewModel = hiltViewModel
             )
         )
         Spacer(Modifier.height(10.dp))
-        Button(
-            onClick = { vm.analyze(text) }, modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = NeonLime, contentColor = Color.Black)
-        ) {
-            Icon(Icons.Default.AutoAwesome, null)
-            Spacer(Modifier.width(6.dp))
-            Text("Parse Plan", fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = {
+                    clipboard.setText(AnnotatedString(PlanPrompt.TEXT))
+                    promptCopied = true
+                },
+                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
+            ) { Text(if (promptCopied) "Prompt Copied ✓" else "Copy AI Prompt") }
+            Button(
+                onClick = { vm.analyze(text) }, modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.buttonColors(containerColor = NeonLime, contentColor = Color.Black)
+            ) {
+                Icon(Icons.Default.AutoAwesome, null)
+                Spacer(Modifier.width(6.dp))
+                Text("Parse Plan", fontWeight = FontWeight.Bold)
+            }
         }
         if (error != null) {
             Spacer(Modifier.height(8.dp))
