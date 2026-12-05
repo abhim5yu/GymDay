@@ -10,7 +10,7 @@ data class ParsedExercise(
     val muscles: String = "", val steps: String = "", val notes: String = "", val mediaUrl: String? = null
 )
 data class ParsedDay(val dayOfWeek: Int, val exercises: List<ParsedExercise>, val splitName: String = if (exercises.isEmpty()) "Rest" else "Workout")
-data class ParsedFood(val name: String, val daily: String, val weekly: String, val calories: Int, val proteinG: Double)
+data class ParsedFood(val name: String, val daily: String, val weekly: String, val calories: Int, val proteinG: Double, val category: String = "Other")
 data class ParsedPlan(val days: List<ParsedDay>, val foods: List<ParsedFood>)
 
 private enum class Section { WORKOUTS, NUTRITION }
@@ -101,7 +101,7 @@ object PlanTextParser {
             if (name.isNotBlank()) {
                 val unit = item.optString("unit")
                 foods += ParsedFood(name, quantity(item, "daily_quantity", unit), quantity(item, "weekly_quantity", unit),
-                    item.optInt("daily_calories", 0), item.optDouble("daily_protein_g", 0.0))
+                    item.optInt("daily_calories", 0), item.optDouble("daily_protein_g", 0.0), item.optString("category").ifBlank { "Other" })
             }
         }
         // Use meal foods as a fallback grocery list when shopping_list is absent.
@@ -117,7 +117,7 @@ object PlanTextParser {
                     val key = name.lowercase()
                     val amount = quantity(food, "quantity", food.optString("unit"))
                     val old = combined[key]
-                    combined[key] = ParsedFood(name, listOf(old?.daily, amount).filter { !it.isNullOrBlank() }.joinToString(" + "), "", 0, 0.0)
+                    combined[key] = ParsedFood(name, listOf(old?.daily, amount).filter { !it.isNullOrBlank() }.joinToString(" + "), "", 0, 0.0, food.optString("category").ifBlank { "Other" })
                 }
             }
             foods += combined.values
@@ -206,6 +206,6 @@ object PlanTextParser {
         for (part in parts.drop(1)) keyRegex.find(part)?.let { fields[it.groupValues[1].lowercase()] = it.groupValues[2].trim() }
         val kcal = (fields["kcal"] ?: fields["calories"])?.let { intRegex.find(it)?.value?.toIntOrNull() } ?: 0
         val protein = fields["protein"]?.let { decimalRegex.find(it)?.value?.toDoubleOrNull() } ?: 0.0
-        return ParsedFood(parts[0], fields["daily"] ?: "", fields["weekly"] ?: "", kcal, protein)
+        return ParsedFood(parts[0], fields["daily"] ?: "", fields["weekly"] ?: "", kcal, protein, fields["category"] ?: "Other")
     }
 }
