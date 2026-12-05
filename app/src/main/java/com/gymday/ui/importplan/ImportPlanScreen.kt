@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -32,12 +33,53 @@ fun ImportPlanScreen(onBack: () -> Unit, vm: ImportPlanViewModel = hiltViewModel
     val error by vm.error.collectAsState()
     val clipboard = LocalClipboardManager.current
     var promptCopied by remember { mutableStateOf(false) }
+    var showPrompt by remember { mutableStateOf(false) }
     val dayNames = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
     Column(Modifier.fillMaxSize().background(Background).padding(18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Back", tint = TextPrimary) }
             Text("Import Workout Plan", fontWeight = FontWeight.Black, fontSize = 20.sp, color = TextPrimary)
+        }
+        Spacer(Modifier.height(10.dp))
+        Column(
+            Modifier.fillMaxWidth()
+                .border(1.dp, Border, RoundedCornerShape(16.dp))
+                .background(Surface, RoundedCornerShape(16.dp))
+                .padding(14.dp)
+        ) {
+            Text("HOW TO IMPORT YOUR PLAN", color = NeonLime, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(5.dp))
+            Text(
+                "1. Copy the prompt below.  2. Paste it into your favourite AI app.  3. Copy the AI's JSON response and paste it in the box below.  4. Tap Parse Plan, review, then Save Plan.",
+                color = TextPrimary, fontSize = 13.sp
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { showPrompt = !showPrompt }) {
+                    Text(if (showPrompt) "Hide required prompt" else "View required prompt", color = TextPrimary)
+                }
+                Spacer(Modifier.weight(1f))
+                OutlinedButton(
+                    onClick = {
+                        clipboard.setText(AnnotatedString(PlanPrompt.TEXT))
+                        promptCopied = true
+                    },
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
+                ) { Text(if (promptCopied) "Copied ✓" else "Copy prompt") }
+            }
+            if (showPrompt) {
+                Spacer(Modifier.height(6.dp))
+                SelectionContainer {
+                    Text(
+                        PlanPrompt.TEXT,
+                        color = TextSecondary,
+                        fontSize = 11.sp,
+                        lineHeight = 16.sp,
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 190.dp).verticalScroll(rememberScrollState())
+                    )
+                }
+            }
         }
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
@@ -50,14 +92,6 @@ fun ImportPlanScreen(onBack: () -> Unit, vm: ImportPlanViewModel = hiltViewModel
         )
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(
-                onClick = {
-                    clipboard.setText(AnnotatedString(PlanPrompt.TEXT))
-                    promptCopied = true
-                },
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
-            ) { Text(if (promptCopied) "Prompt Copied ✓" else "Copy AI Prompt") }
             Button(
                 onClick = { vm.analyze(text) }, modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.buttonColors(containerColor = NeonLime, contentColor = Color.Black)
