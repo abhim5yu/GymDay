@@ -1,10 +1,13 @@
 package com.gymday.ui.nutrition
 
+import android.content.Context
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -17,6 +20,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -25,71 +29,160 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.gymday.data.DailyTargets
 import com.gymday.data.NutritionItemEntity
 import com.gymday.ui.theme.*
+import org.json.JSONArray
+import org.json.JSONObject
+
+private val foodCategories = listOf("All", "Grains", "Dairy", "Fruits", "Protein", "Vegetables", "Fats & Oils", "Other")
+private data class SavedRecipe(val title: String, val ingredients: List<String>, val instructions: String)
 
 @Composable
 fun NutritionScreen(onBack: () -> Unit, vm: NutritionViewModel = hiltViewModel()) {
     val items by vm.items.collectAsState()
     val totalCalories = items.sumOf { it.dailyCalories }
     val totalProtein = items.sumOf { it.dailyProteinG }
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("nutrition_recipes", Context.MODE_PRIVATE) }
+    val recipes = remember {
+        mutableStateListOf<SavedRecipe>().apply {
+            val raw = prefs.getString("saved", "[]") ?: "[]"
+            runCatching {
+                val array = JSONArray(raw)
+                for (i in 0 until array.length()) {
+                    val obj = array.optJSONObject(i) ?: continue
+                    val ingredients = obj.optJSONArray("ingredients") ?: JSONArray()
+                    add(SavedRecipe(obj.optString("title"), (0 until ingredients.length()).map { ingredients.optString(it) }, obj.optString("instructions")))
+                }
+            }
+        }
+    }
+    var selectedCategory by remember { mutableStateOf("All") }
+    val selectedIds = remember { mutableStateListOf<Long>() }
     var showAdd by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<NutritionItemEntity?>(null) }
+    var showRecipeDialog by remember { mutableStateOf(false) }
+
+    val visibleItems = items.filter { selectedCategory == "All" || (it.basis.ifBlank { "Other" } == selectedCategory) }
 
     Column(Modifier.fillMaxSize().background(Background).padding(18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Back", tint = TextPrimary) }
             Text("Nutrition", fontWeight = FontWeight.Black, fontSize = 24.sp, color = TextPrimary)
         }
-        Spacer(Modifier.height(10.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 Column(Modifier.fillMaxWidth().premiumCard(22.dp).padding(18.dp)) {
                     SectionLabel("Daily total")
                     Spacer(Modifier.height(6.dp))
-                    Text(
-                        "Protein: ${"%.0f".format(totalProtein)} g  (target ${DailyTargets.PROTEIN_MIN_G}-${DailyTargets.PROTEIN_MAX_G} g)",
-                        color = NeonLime, fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        "Calories: ~$totalCalories kcal  (target ${DailyTargets.CALORIE_MIN}-${DailyTargets.CALORIE_MAX} kcal)",
-                        color = TextPrimary, fontSize = 13.sp
-                    )
-                    Spacer(Modifier.height(4.dp))
+                    Text("Protein: ${"%.0f".format(totalProtein)} g  (target ${DailyTargets.PROTEIN_MIN_G}-${DailyTargets.PROTEIN_MAX_G} g)", color = NeonLime, fontWeight = FontWeight.Bold)
+                    Text("Calories: ~${totalCalories} kcal  (target ${DailyTargets.CALORIE_MIN}-${DailyTargets.CALORIE_MAX} kcal)", color = TextPrimary, fontSize = 13.sp)
                     Text("Totals of the foods you add below.", color = TextSecondary, fontSize = 11.sp)
                 }
             }
             item {
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SectionLabel("Weekly shopping list", Modifier.weight(1f))
+                    SectionLabel("Food & shopping list", Modifier.weight(1f))
                     OutlinedButton(onClick = { showAdd = true }) { Icon(Icons.Default.Add, null); Text(" Add") }
                 }
             }
-            if (items.isEmpty()) {
-                item { Text("Nothing here yet. Tap Add, or import a plan.", color = TextSecondary, fontSize = 13.sp) }
+            item {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    foodCategories.forEach { category ->
+                        FilterChip(
+                            selected = selectedCategory == category,
+                            onClick = { selectedCategory = category },
+                            label = { Text(category) },
+                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = NeonLime, selectedLabelColor = Color.Black)
+                        )
+                    }
+                }
             }
-            items(items, key = { it.id }) { item ->
-                NutritionRow(item, onToggle = { vm.toggle(item) }, onEdit = { editing = item }, onDelete = { vm.delete(item.id) })
+            if (items.isEmpty()) item { Text("Nothing here yet. Tap Add, or import a plan.", color = TextSecondary, fontSize = 13.sp) }
+            items(visibleItems, key = { it.id }) { item ->
+                NutritionRow(
+                    item = item,
+                    recipeSelected = item.id in selectedIds,
+                    onSelectRecipe = { if (item.id in selectedIds) selectedIds.remove(item.id) else selectedIds.add(item.id) },
+                    onToggle = { vm.toggle(item) },
+                    onEdit = { editing = item },
+                    onDelete = { vm.delete(item.id); selectedIds.remove(item.id) }
+                )
+            }
+            item {
+                Column(Modifier.fillMaxWidth().premiumCard(18.dp).padding(14.dp)) {
+                    Text("RECIPE BUILDER", color = NeonLime, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
+                    Text("Select foods above to use them as recipe ingredients.", color = TextSecondary, fontSize = 12.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Button(
+                        onClick = { showRecipeDialog = true },
+                        enabled = selectedIds.isNotEmpty(),
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = NeonLime, contentColor = Color.Black, disabledContainerColor = SurfaceAlt, disabledContentColor = TextSecondary)
+                    ) { Text("Create recipe · ${selectedIds.size} ingredient(s)") }
+                }
+            }
+            if (recipes.isNotEmpty()) {
+                item { SectionLabel("Saved recipes") }
+                items(recipes.size) { index ->
+                    val recipe = recipes[index]
+                    Column(Modifier.fillMaxWidth().premiumCard(18.dp).padding(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(recipe.title, color = TextPrimary, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            TextButton(onClick = {
+                                recipes.removeAt(index)
+                                saveRecipes(prefs, recipes)
+                            }) { Text("Delete", color = TextSecondary) }
+                        }
+                        Text(recipe.ingredients.joinToString(" · "), color = TextSecondary, fontSize = 12.sp)
+                        if (recipe.instructions.isNotBlank()) {
+                            Spacer(Modifier.height(5.dp))
+                            Text(recipe.instructions, color = TextPrimary, fontSize = 13.sp)
+                        }
+                    }
+                }
             }
         }
     }
 
     if (showAdd) FoodDialog(null, onDismiss = { showAdd = false }) { vm.save(it); showAdd = false }
-    editing?.let { current ->
-        FoodDialog(current, onDismiss = { editing = null }) { vm.save(it); editing = null }
+    editing?.let { current -> FoodDialog(current, onDismiss = { editing = null }) { vm.save(it); editing = null } }
+    if (showRecipeDialog) {
+        val chosen = items.filter { it.id in selectedIds }
+        RecipeDialog(chosen, onDismiss = { showRecipeDialog = false }) { title, instructions ->
+            recipes.add(SavedRecipe(title, chosen.map { it.name }, instructions))
+            saveRecipes(prefs, recipes)
+            selectedIds.clear()
+            showRecipeDialog = false
+        }
     }
 }
 
+private fun saveRecipes(context: android.content.SharedPreferences, recipes: List<SavedRecipe>) {
+    val array = JSONArray()
+    recipes.forEach { recipe ->
+        array.put(JSONObject().put("title", recipe.title).put("instructions", recipe.instructions).put("ingredients", JSONArray(recipe.ingredients)))
+    }
+    context.edit().putString("saved", array.toString()).apply()
+}
+
 @Composable
-private fun NutritionRow(item: NutritionItemEntity, onToggle: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().premiumCard(18.dp).padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Checkbox(
-            checked = item.isPurchased, onCheckedChange = { onToggle() },
-            colors = CheckboxDefaults.colors(checkedColor = NeonLime, checkmarkColor = Color.Black)
-        )
+private fun NutritionRow(
+    item: NutritionItemEntity,
+    recipeSelected: Boolean,
+    onSelectRecipe: () -> Unit,
+    onToggle: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Row(Modifier.fillMaxWidth().premiumCard(18.dp).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Checkbox(checked = item.isPurchased, onCheckedChange = { onToggle() }, colors = CheckboxDefaults.colors(checkedColor = NeonLime, checkmarkColor = Color.Black))
+            Text("Recipe", color = TextSecondary, fontSize = 9.sp)
+            Checkbox(checked = recipeSelected, onCheckedChange = { onSelectRecipe() }, colors = CheckboxDefaults.colors(checkedColor = NeonLime, checkmarkColor = Color.Black))
+        }
         Column(Modifier.weight(1f)) {
             Text(item.name, fontWeight = FontWeight.Bold, color = TextPrimary)
+            Text(item.basis.ifBlank { "Other" }, color = NeonLime, fontSize = 10.sp)
             val buy = if (item.weeklyAmountLabel.isBlank()) "" else "Buy ${item.weeklyAmountLabel}"
             val daily = if (item.dailyAmountLabel.isBlank()) "" else "${item.dailyAmountLabel}/day"
             Text(listOf(buy, daily).filter { it.isNotEmpty() }.joinToString("  •  "), color = TextSecondary, fontSize = 12.sp)
@@ -98,12 +191,8 @@ private fun NutritionRow(item: NutritionItemEntity, onToggle: () -> Unit, onEdit
             Text("${item.dailyCalories} kcal", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Text("${"%.1f".format(item.dailyProteinG)} g protein", color = TextSecondary, fontSize = 11.sp)
             Row {
-                IconButton(onClick = onEdit, modifier = Modifier.size(34.dp)) {
-                    Icon(Icons.Default.Edit, "Edit", tint = TextSecondary, modifier = Modifier.size(18.dp))
-                }
-                IconButton(onClick = onDelete, modifier = Modifier.size(34.dp)) {
-                    Icon(Icons.Default.DeleteOutline, "Delete", tint = TextSecondary, modifier = Modifier.size(18.dp))
-                }
+                IconButton(onClick = onEdit, modifier = Modifier.size(34.dp)) { Icon(Icons.Default.Edit, "Edit", tint = TextSecondary, modifier = Modifier.size(18.dp)) }
+                IconButton(onClick = onDelete, modifier = Modifier.size(34.dp)) { Icon(Icons.Default.DeleteOutline, "Delete", tint = TextSecondary, modifier = Modifier.size(18.dp)) }
             }
         }
     }
@@ -116,40 +205,59 @@ private fun FoodDialog(initial: NutritionItemEntity?, onDismiss: () -> Unit, onS
     var weekly by remember { mutableStateOf(initial?.weeklyAmountLabel ?: "") }
     var kcal by remember { mutableStateOf(initial?.dailyCalories?.toString() ?: "") }
     var protein by remember { mutableStateOf(initial?.dailyProteinG?.toString() ?: "") }
+    var category by remember { mutableStateOf(initial?.basis?.ifBlank { "Other" } ?: "Other") }
+    var categoryMenu by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "Add food" else "Edit food") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text("Food name") }, singleLine = true)
+                Text("Category", color = TextSecondary, fontSize = 12.sp)
+                Box {
+                    OutlinedButton(onClick = { categoryMenu = true }) { Text(category); Text("  ▾") }
+                    DropdownMenu(expanded = categoryMenu, onDismissRequest = { categoryMenu = false }) {
+                        foodCategories.filter { it != "All" }.forEach { option ->
+                            DropdownMenuItem(text = { Text(option) }, onClick = { category = option; categoryMenu = false })
+                        }
+                    }
+                }
                 OutlinedTextField(daily, { daily = it }, label = { Text("Per day (e.g. 4 pcs, 150 g)") }, singleLine = true)
                 OutlinedTextField(weekly, { weekly = it }, label = { Text("To buy per week (e.g. 28 pcs)") }, singleLine = true)
-                OutlinedTextField(
-                    kcal, { kcal = it }, label = { Text("Calories per day") }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                )
-                OutlinedTextField(
-                    protein, { protein = it }, label = { Text("Protein g per day") }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-                )
+                OutlinedTextField(kcal, { kcal = it }, label = { Text("Calories per day") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                OutlinedTextField(protein, { protein = it }, label = { Text("Protein g per day") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
             }
         },
         confirmButton = {
             TextButton(onClick = {
                 if (name.isNotBlank()) {
-                    val base = initial ?: NutritionItemEntity(
-                        name = "", dailyAmountLabel = "", weeklyAmountLabel = "",
-                        dailyCalories = 0, dailyProteinG = 0.0, basis = ""
-                    )
-                    onSave(
-                        base.copy(
-                            name = name.trim(), dailyAmountLabel = daily.trim(), weeklyAmountLabel = weekly.trim(),
-                            dailyCalories = kcal.toIntOrNull() ?: 0, dailyProteinG = protein.toDoubleOrNull() ?: 0.0
-                        )
-                    )
+                    val base = initial ?: NutritionItemEntity(name = "", dailyAmountLabel = "", weeklyAmountLabel = "", dailyCalories = 0, dailyProteinG = 0.0, basis = "")
+                    onSave(base.copy(name = name.trim(), dailyAmountLabel = daily.trim(), weeklyAmountLabel = weekly.trim(), dailyCalories = kcal.toIntOrNull() ?: 0, dailyProteinG = protein.toDoubleOrNull() ?: 0.0, basis = category))
                 }
             }) { Text("Save") }
         },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@Composable
+private fun RecipeDialog(foods: List<NutritionItemEntity>, onDismiss: () -> Unit, onSave: (String, String) -> Unit) {
+    var title by remember { mutableStateOf("") }
+    var instructions by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Create recipe") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Ingredients", color = NeonLime, fontWeight = FontWeight.Bold)
+                foods.forEach { food ->
+                    Text("• ${food.name} · ${food.dailyAmountLabel.ifBlank { "Quantity not set" }}", color = TextPrimary, fontSize = 13.sp)
+                }
+                OutlinedTextField(title, { title = it }, label = { Text("Recipe name") }, singleLine = true)
+                OutlinedTextField(instructions, { instructions = it }, label = { Text("Preparation / recipe steps") }, minLines = 3)
+            }
+        },
+        confirmButton = { TextButton(onClick = { if (title.isNotBlank()) onSave(title.trim(), instructions.trim()) }) { Text("Save recipe") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 }
