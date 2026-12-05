@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.UploadFile
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -262,9 +262,9 @@ fun HomeScreen(
                         .padding(horizontal = 10.dp, vertical = 13.dp),
                     horizontalAlignment = Alignment.Start
                 ) {
-                    Text(dayNames[index].take(3).uppercase(), color = if (isToday) Color.Black else TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(dayNames[index].take(3).uppercase(), color = if (isToday) MaterialTheme.colorScheme.onPrimary else TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(7.dp))
-                    Text(weekDates[index].toString(), color = if (isToday) Color.Black else TextPrimary, fontSize = 23.sp, fontWeight = FontWeight.Black)
+                    Text(weekDates[index].toString(), color = if (isToday) MaterialTheme.colorScheme.onPrimary else TextPrimary, fontSize = 23.sp, fontWeight = FontWeight.Black)
                     Spacer(Modifier.height(9.dp))
                     Text(
                         when {
@@ -272,7 +272,7 @@ fun HomeScreen(
                             split.startsWith("Rest", ignoreCase = true) -> "Rest"
                             else -> split
                         },
-                        color = if (isToday) Color.Black else if (hasWorkout) TextPrimary else TextSecondary,
+                        color = if (isToday) MaterialTheme.colorScheme.onPrimary else if (hasWorkout) TextPrimary else TextSecondary,
                         fontSize = 11.sp,
                         fontWeight = if (isToday || hasWorkout) FontWeight.Bold else FontWeight.Normal,
                         maxLines = 2,
@@ -283,7 +283,7 @@ fun HomeScreen(
                     Box(
                         Modifier
                             .size(5.dp)
-                            .background(if (hasWorkout || isToday) (if (isToday) Color.Black else NeonLime) else Border, CircleShape)
+                            .background(if (hasWorkout || isToday) (if (isToday) MaterialTheme.colorScheme.onPrimary else NeonLime) else Border, CircleShape)
                     )
                 }
             }
