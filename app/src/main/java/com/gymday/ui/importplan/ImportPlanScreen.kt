@@ -10,6 +10,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.*
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
@@ -36,28 +39,38 @@ fun ImportPlanScreen(onBack: () -> Unit, vm: ImportPlanViewModel = hiltViewModel
     var showPrompt by remember { mutableStateOf(false) }
     val dayNames = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
-    Column(Modifier.fillMaxSize().background(Background).padding(18.dp)) {
+    Column(
+        Modifier.fillMaxSize().background(Background)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Back", tint = TextPrimary) }
-            Text("Import Workout Plan", fontWeight = FontWeight.Black, fontSize = 20.sp, color = TextPrimary)
+            Column {
+                Text("YOUR PLAN", color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                Text("Import workout", color = TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            }
         }
-        Spacer(Modifier.height(10.dp))
-        Column(
-            Modifier.fillMaxWidth()
-                .border(1.dp, Border, RoundedCornerShape(16.dp))
-                .background(Surface, RoundedCornerShape(16.dp))
-                .padding(14.dp)
-        ) {
-            Text("HOW TO IMPORT YOUR PLAN", color = NeonLime, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(5.dp))
-            Text(
-                "1. Copy the prompt below.  2. Paste it into your favourite AI app.  3. Copy the AI's JSON response and paste it in the box below.  4. Tap Parse Plan, review, then Save Plan.",
-                color = TextPrimary, fontSize = 13.sp
-            )
-            Spacer(Modifier.height(8.dp))
+
+        Column(Modifier.fillMaxWidth().premiumCard(20.dp).padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(38.dp).background(NeonLime.copy(alpha = 0.14f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.AutoAwesome, null, tint = NeonLime)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text("Bring your plan from any AI", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text("ChatGPT · Gemini · other assistants", color = TextSecondary, fontSize = 11.sp)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Text("Copy the prompt, generate your plan, then paste the response below. Review everything before saving.", color = TextSecondary, fontSize = 13.sp, lineHeight = 19.sp)
+            Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { showPrompt = !showPrompt }) {
-                    Text(if (showPrompt) "Hide required prompt" else "View required prompt", color = TextPrimary)
+                    Icon(if (showPrompt) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null)
+                    Text(if (showPrompt) "Hide prompt" else "View prompt")
                 }
                 Spacer(Modifier.weight(1f))
                 OutlinedButton(
@@ -66,90 +79,91 @@ fun ImportPlanScreen(onBack: () -> Unit, vm: ImportPlanViewModel = hiltViewModel
                         promptCopied = true
                     },
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
-                ) { Text(if (promptCopied) "Copied ✓" else "Copy prompt") }
+                ) {
+                    Icon(Icons.Default.ContentCopy, null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (promptCopied) "Copied" else "Copy prompt")
+                }
             }
             if (showPrompt) {
-                Spacer(Modifier.height(6.dp))
+                HorizontalDivider(color = Border, modifier = Modifier.padding(vertical = 8.dp))
                 SelectionContainer {
                     Text(
                         PlanPrompt.TEXT,
                         color = TextSecondary,
                         fontSize = 11.sp,
                         lineHeight = 16.sp,
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 190.dp).verticalScroll(rememberScrollState())
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp).verticalScroll(rememberScrollState())
                     )
                 }
             }
         }
-        Spacer(Modifier.height(10.dp))
-        OutlinedTextField(
-            value = text, onValueChange = { text = it },
-            label = { Text("Paste JSON or an older text plan") },
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary, focusedBorderColor = NeonLime
-            )
-        )
-        Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                onClick = { vm.analyze(text) }, modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.buttonColors(containerColor = NeonLime, contentColor = Color.Black)
-            ) {
-                Icon(Icons.Default.AutoAwesome, null)
-                Spacer(Modifier.width(6.dp))
-                Text("Parse Plan", fontWeight = FontWeight.Bold)
-            }
-        }
-        if (error != null) {
+
+        Column(Modifier.fillMaxWidth()) {
+            Text("PASTE YOUR PLAN", color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = text, onValueChange = { text = it },
+                placeholder = { Text("Paste JSON or an older text plan here…") },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 170.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary,
+                    focusedBorderColor = NeonLime, unfocusedBorderColor = Border
+                )
+            )
+            Spacer(Modifier.height(10.dp))
+            AccentButton(
+                text = "Parse plan",
+                onClick = { vm.analyze(text) },
+                modifier = Modifier.fillMaxWidth(),
+                icon = Icons.Default.AutoAwesome
+            )
+        }
+
+        if (error != null) {
             Text(error.orEmpty(), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
         }
 
         if (preview.isNotEmpty() || nutritionPreview.isNotEmpty()) {
-            Spacer(Modifier.height(16.dp))
-            Text(
-                "PREVIEW — ${preview.size} workout day(s), ${nutritionPreview.size} shopping item(s)",
-                color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold
-            )
-            Spacer(Modifier.height(8.dp))
-            Column(
-                Modifier.fillMaxWidth().weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState())
-                    .border(1.dp, Border, RoundedCornerShape(16.dp))
-                    .background(Surface, RoundedCornerShape(16.dp)).padding(14.dp)
-            ) {
-                preview.forEach { day ->
-                    Text(
-                        "${dayNames[day.dayOfWeek - 1]}: " +
-                            if (day.exercises.isEmpty()) "Rest" else day.exercises.joinToString { ex ->
+            Column(Modifier.fillMaxWidth().premiumCard(20.dp).padding(16.dp)) {
+                Text("REVIEW IMPORT", color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Spacer(Modifier.height(5.dp))
+                Text("${preview.size} workout days · ${nutritionPreview.size} food items", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(12.dp))
+                preview.forEachIndexed { index, day ->
+                    Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
+                        Text(dayNames[day.dayOfWeek - 1], color = NeonLime, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            if (day.exercises.isEmpty()) "Rest day" else day.exercises.joinToString { ex ->
                                 buildString {
                                     append(ex.name)
-                                    if (ex.reps != "—") append(" ${ex.sets}x${ex.reps}")
-                                    if (ex.weight.isNotBlank()) append(" • ${ex.weight}")
-                                    if (ex.notes.isNotBlank()) append(" • ${ex.notes.replace("\n", "; ")}")
+                                    if (ex.reps != "—") append(" ${ex.sets}×${ex.reps}")
+                                    if (ex.weight.isNotBlank()) append(" · ${ex.weight}")
+                                    if (ex.notes.isNotBlank()) append(" · ${ex.notes.replace("\n", "; ")}")
                                 }
                             },
-                        color = TextPrimary, fontSize = 13.sp
-                    )
-                    Spacer(Modifier.height(5.dp))
+                            color = TextPrimary, fontSize = 13.sp, lineHeight = 18.sp
+                        )
+                    }
+                    if (index != preview.lastIndex) HorizontalDivider(color = Border)
                 }
                 if (nutritionPreview.isNotEmpty()) {
-                    if (preview.isNotEmpty()) Spacer(Modifier.height(10.dp))
-                    Text("SHOPPING LIST", color = NeonLime, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    HorizontalDivider(color = Border, modifier = Modifier.padding(vertical = 8.dp))
+                    Text("SHOPPING LIST", color = NeonLime, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                     nutritionPreview.forEach { food ->
                         Text(
-                            "${food.name} • Daily: ${food.daily.ifBlank { "—" }} • Buy weekly: ${food.weekly.ifBlank { "—" }}",
-                            color = TextPrimary, fontSize = 13.sp
+                            "${food.name} · Daily: ${food.daily.ifBlank { "—" }} · Weekly: ${food.weekly.ifBlank { "—" }}",
+                            color = TextPrimary, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp)
                         )
                     }
                 }
             }
-            Spacer(Modifier.height(10.dp))
-            Button(
-                onClick = { vm.save() }, modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = NeonLime, contentColor = Color.Black)
-            ) { Text(if (saved) "Saved ✓" else "Save Plan", fontWeight = FontWeight.Bold) }
+            AccentButton(
+                text = if (saved) "Plan saved" else "Save plan",
+                onClick = { vm.save() },
+                modifier = Modifier.fillMaxWidth()
+            )
         }
+        Spacer(Modifier.height(12.dp))
     }
 }
