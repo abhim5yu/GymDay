@@ -13,37 +13,45 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 private val DarkColors = darkColorScheme(
-    background = Color(0xFF10120F),
-    surface = Color(0xFF191C17),
-    surfaceVariant = Color(0xFF242820),
-    outline = Color(0xFF343A30),
-    primary = Color(0xFFD4FF63),
-    onPrimary = Color(0xFF171B10),
-    onBackground = Color(0xFFF3F5EF),
-    onSurface = Color(0xFFF3F5EF),
-    secondary = Color(0xFFB8D98B),
-    onSurfaceVariant = Color(0xFFB7BDB0)
+    background = Color(0xFF141311),
+    surface = Color(0xFF1D1B19),
+    surfaceVariant = Color(0xFF2A2623),
+    outline = Color(0xFF49413D),
+    primary = Color(0xFFFFB4A5),
+    onPrimary = Color(0xFF5F160C),
+    onPrimaryContainer = Color(0xFFFFDAD3),
+    primaryContainer = Color(0xFF812B1D),
+    secondary = Color(0xFFD5C2B9),
+    onSecondary = Color(0xFF392E29),
+    onBackground = Color(0xFFECE1DC),
+    onSurface = Color(0xFFECE1DC),
+    onSurfaceVariant = Color(0xFFD0BFB8)
 )
 
 private val LightColors = lightColorScheme(
-    background = Color(0xFFF5F6F1),
-    surface = Color(0xFFFFFFFF),
-    surfaceVariant = Color(0xFFE9ECE4),
-    outline = Color(0xFFD8DDD1),
-    primary = Color(0xFF547B16),
+    background = Color(0xFFF7F5F2),
+    surface = Color(0xFFFFFBF8),
+    surfaceVariant = Color(0xFFF0EAE5),
+    outline = Color(0xFFDED3CC),
+    primary = Color(0xFFB43F2C),
     onPrimary = Color.White,
-    onBackground = Color(0xFF20241C),
-    onSurface = Color(0xFF20241C),
-    secondary = Color(0xFF526B35),
-    onSurfaceVariant = Color(0xFF62695B)
+    primaryContainer = Color(0xFFFFDAD3),
+    onPrimaryContainer = Color(0xFF410900),
+    secondary = Color(0xFF75574E),
+    onSecondary = Color.White,
+    onBackground = Color(0xFF211A17),
+    onSurface = Color(0xFF211A17),
+    onSurfaceVariant = Color(0xFF665A55)
 )
 
 private val GymDayTypography = Typography(
-    headlineLarge = TextStyle(fontWeight = FontWeight.Bold, fontSize = 34.sp, letterSpacing = (-1.2).sp),
-    titleLarge = TextStyle(fontWeight = FontWeight.Bold, fontSize = 24.sp, letterSpacing = (-0.5).sp),
+    headlineLarge = TextStyle(fontWeight = FontWeight.Bold, fontSize = 34.sp, letterSpacing = (-1.1).sp),
+    headlineMedium = TextStyle(fontWeight = FontWeight.Bold, fontSize = 29.sp, letterSpacing = (-0.7).sp),
+    titleLarge = TextStyle(fontWeight = FontWeight.Bold, fontSize = 23.sp, letterSpacing = (-0.4).sp),
     titleMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 17.sp),
-    bodyMedium = TextStyle(fontSize = 14.sp),
-    labelSmall = TextStyle(fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.sp)
+    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 23.sp),
+    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
+    labelSmall = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 11.sp, letterSpacing = 0.5.sp)
 )
 
 @Composable
