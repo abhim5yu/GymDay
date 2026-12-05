@@ -22,6 +22,7 @@ import com.gymday.ui.theme.*
 fun ImportPlanScreen(onBack: () -> Unit, vm: ImportPlanViewModel = hiltViewModel()) {
     var text by remember { mutableStateOf("") }
     val preview by vm.preview.collectAsState()
+    val nutritionPreview by vm.nutritionPreview.collectAsState()
     val saved by vm.saved.collectAsState()
     val dayNames = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
@@ -33,7 +34,7 @@ fun ImportPlanScreen(onBack: () -> Unit, vm: ImportPlanViewModel = hiltViewModel
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
             value = text, onValueChange = { text = it },
-            label = { Text("Paste your plan — e.g. \"Monday: Push-ups 3x10-12, Squats 3x15\"") },
+            label = { Text("Paste your plan — workouts and nutrition list") },
             modifier = Modifier.fillMaxWidth().weight(1f),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary, focusedBorderColor = NeonLime
@@ -49,13 +50,17 @@ fun ImportPlanScreen(onBack: () -> Unit, vm: ImportPlanViewModel = hiltViewModel
             Text("Parse Plan", fontWeight = FontWeight.Bold)
         }
 
-        if (preview.isNotEmpty()) {
+        if (preview.isNotEmpty() || nutritionPreview.isNotEmpty()) {
             Spacer(Modifier.height(16.dp))
-            Text("PREVIEW — ${preview.size} day(s) found", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "PREVIEW — ${preview.size} workout day(s), ${nutritionPreview.size} food item(s)",
+                color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold
+            )
             Spacer(Modifier.height(8.dp))
             Column(
                 Modifier
                     .fillMaxWidth()
+                    .weight(1f, fill = false)
                     .border(1.dp, Border, RoundedCornerShape(16.dp))
                     .background(Surface, RoundedCornerShape(16.dp))
                     .padding(14.dp)
@@ -66,6 +71,16 @@ fun ImportPlanScreen(onBack: () -> Unit, vm: ImportPlanViewModel = hiltViewModel
                             if (d.exercises.isEmpty()) "Rest" else d.exercises.joinToString { "${it.name} ${it.sets}x${it.reps}" },
                         color = TextPrimary, fontSize = 13.sp
                     )
+                }
+                if (nutritionPreview.isNotEmpty()) {
+                    if (preview.isNotEmpty()) Spacer(Modifier.height(10.dp))
+                    Text("SHOPPING LIST", color = NeonLime, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    nutritionPreview.forEach { food ->
+                        Text(
+                            "${food.name} • Daily: ${food.daily.ifBlank { "—" }} • Buy weekly: ${food.weekly.ifBlank { "—" }}",
+                            color = TextPrimary, fontSize = 13.sp
+                        )
+                    }
                 }
             }
             Spacer(Modifier.height(10.dp))
