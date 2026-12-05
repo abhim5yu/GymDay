@@ -25,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -74,6 +73,7 @@ fun HomeScreen(
         Modifier
             .fillMaxSize()
             .background(Background)
+            .statusBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 18.dp)
     ) {
@@ -227,10 +227,6 @@ fun HomeScreen(
                     fontSize = 13.sp,
                     lineHeight = 19.sp
                 )
-                if (!hasTodayWorkout) {
-                    Spacer(Modifier.height(14.dp))
-                    Text("Import a plan  →", color = NeonLime, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                }
             }
         }
 

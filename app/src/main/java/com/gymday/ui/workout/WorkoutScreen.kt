@@ -46,7 +46,13 @@ fun WorkoutScreen(day: Int, onBack: () -> Unit, vm: WorkoutViewModel = hiltViewM
     LaunchedEffect(day) { vm.selectDay(day) }
     val completed = exercises.count { it.isCompleted }
 
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 20.dp, vertical = 16.dp)) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Background)
+            .statusBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 16.dp)
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Back", tint = TextPrimary) }
             Column(Modifier.weight(1f)) {
@@ -95,7 +101,7 @@ fun WorkoutScreen(day: Int, onBack: () -> Unit, vm: WorkoutViewModel = hiltViewM
                 Text("Exercises", color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Text("${exercises.size} in this session", color = TextSecondary, fontSize = 12.sp)
             }
-            FilledTonalButton(onClick = { showAdd = true }, colors = ButtonDefaults.filledTonalButtonColors(containerColor = NeonLime, contentColor = MaterialTheme.colorScheme.onPrimary)) {
+            FilledTonalButton(onClick = { showAdd = true }, colors = ButtonDefaults.filledTonalButtonColors(containerColor = NeonLime, contentColor = OnLime)) {
                 Icon(Icons.Default.Add, null)
                 Spacer(Modifier.width(5.dp))
                 Text("Add exercise")
@@ -146,7 +152,7 @@ private fun ExerciseCard(item: ExerciseEntity, vm: WorkoutViewModel) {
             }
             Checkbox(
                 checked = item.isCompleted, onCheckedChange = { vm.toggle(item) },
-                colors = CheckboxDefaults.colors(checkedColor = NeonLime, checkmarkColor = MaterialTheme.colorScheme.onPrimary)
+                colors = CheckboxDefaults.colors(checkedColor = NeonLime, checkmarkColor = OnLime)
             )
             IconButton(onClick = { expanded = !expanded }) { Icon(Icons.Default.ExpandMore, "Details", tint = TextSecondary) }
         }

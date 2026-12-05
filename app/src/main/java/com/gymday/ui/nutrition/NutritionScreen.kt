@@ -13,13 +13,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -63,7 +64,13 @@ fun NutritionScreen(onBack: () -> Unit, vm: NutritionViewModel = hiltViewModel()
 
     val visibleItems = items.filter { selectedCategory == "All" || (it.basis.ifBlank { "Other" } == selectedCategory) }
 
-    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 20.dp, vertical = 16.dp)) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Background)
+            .statusBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 16.dp)
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Back", tint = TextPrimary) }
             Column {
@@ -77,16 +84,16 @@ fun NutritionScreen(onBack: () -> Unit, vm: NutritionViewModel = hiltViewModel()
                     SectionLabel("Daily intake")
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Column(Modifier.weight(1f).background(SurfaceAlt, RoundedCornerShape(14.dp)).padding(13.dp)) {
+                        Column(Modifier.weight(1f).background(Lavender.copy(alpha = 0.14f), RoundedCornerShape(14.dp)).padding(13.dp)) {
                             Text("PROTEIN", color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                             Spacer(Modifier.height(5.dp))
-                            Text("${"%.0f".format(totalProtein)} g", color = NeonLime, fontWeight = FontWeight.Bold, fontSize = 23.sp)
+                            Text("${"%.0f".format(totalProtein)} g", color = Lavender, fontWeight = FontWeight.Bold, fontSize = 23.sp)
                             Text("Target ${DailyTargets.PROTEIN_MIN_G}–${DailyTargets.PROTEIN_MAX_G} g", color = TextSecondary, fontSize = 10.sp)
                         }
-                        Column(Modifier.weight(1f).background(SurfaceAlt, RoundedCornerShape(14.dp)).padding(13.dp)) {
+                        Column(Modifier.weight(1f).background(Peach.copy(alpha = 0.14f), RoundedCornerShape(14.dp)).padding(13.dp)) {
                             Text("CALORIES", color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                             Spacer(Modifier.height(5.dp))
-                            Text("${totalCalories} kcal", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 23.sp)
+                            Text("${totalCalories} kcal", color = Peach, fontWeight = FontWeight.Bold, fontSize = 23.sp)
                             Text("Target ${DailyTargets.CALORIE_MIN}–${DailyTargets.CALORIE_MAX} kcal", color = TextSecondary, fontSize = 10.sp)
                         }
                     }
@@ -100,7 +107,7 @@ fun NutritionScreen(onBack: () -> Unit, vm: NutritionViewModel = hiltViewModel()
                         Text("Food list", color = TextPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                         Text("${items.size} saved items", color = TextSecondary, fontSize = 12.sp)
                     }
-                    FilledTonalButton(onClick = { showAdd = true }, colors = ButtonDefaults.filledTonalButtonColors(containerColor = NeonLime, contentColor = MaterialTheme.colorScheme.onPrimary)) {
+                    FilledTonalButton(onClick = { showAdd = true }, colors = ButtonDefaults.filledTonalButtonColors(containerColor = NeonLime, contentColor = OnLime)) {
                         Icon(Icons.Default.Add, null); Spacer(Modifier.width(5.dp)); Text("Add food")
                     }
                 }
@@ -112,9 +119,10 @@ fun NutritionScreen(onBack: () -> Unit, vm: NutritionViewModel = hiltViewModel()
                             selected = selectedCategory == category,
                             onClick = { selectedCategory = category },
                             label = { Text(category) },
-                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = NeonLime, selectedLabelColor = Color.Black)
+                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = NeonLime, selectedLabelColor = OnLime)
                         )
                     }
+                    Spacer(Modifier.width(6.dp))
                 }
             }
             if (items.isEmpty()) item { Text("Nothing here yet. Tap Add, or import a plan.", color = TextSecondary, fontSize = 13.sp) }
@@ -132,7 +140,7 @@ fun NutritionScreen(onBack: () -> Unit, vm: NutritionViewModel = hiltViewModel()
                 Column(Modifier.fillMaxWidth().premiumCard(18.dp).padding(16.dp)) {
                     SectionLabel("Recipe builder")
                     Spacer(Modifier.height(5.dp))
-                    Text("Choose foods above to save a reusable recipe.", color = TextSecondary, fontSize = 12.sp)
+                    Text("Tap the bookmark on foods above to add them, then save a reusable recipe.", color = TextSecondary, fontSize = 12.sp)
                     Spacer(Modifier.height(10.dp))
                     AccentButton(
                         text = "Create recipe · ${selectedIds.size} selected",
@@ -186,6 +194,11 @@ private fun saveRecipes(context: android.content.SharedPreferences, recipes: Lis
     context.edit().putString("saved", array.toString()).apply()
 }
 
+/**
+ * One primary checkbox (bought / shopping) plus a small bookmark toggle for recipe
+ * selection — replaces the earlier stacked "Bought" + "Recipe" checkbox pair, which
+ * read as two duplicate, unlabelled actions stacked on top of each other.
+ */
 @Composable
 private fun NutritionRow(
     item: NutritionItemEntity,
@@ -196,27 +209,38 @@ private fun NutritionRow(
     onDelete: () -> Unit
 ) {
     Row(Modifier.fillMaxWidth().premiumCard(18.dp).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Checkbox(checked = item.isPurchased, onCheckedChange = { onToggle() }, colors = CheckboxDefaults.colors(checkedColor = NeonLime, checkmarkColor = MaterialTheme.colorScheme.onPrimary))
-            Text("Bought", color = TextSecondary, fontSize = 9.sp)
-            Checkbox(checked = recipeSelected, onCheckedChange = { onSelectRecipe() }, colors = CheckboxDefaults.colors(checkedColor = NeonLime, checkmarkColor = MaterialTheme.colorScheme.onPrimary))
-            Text("Recipe", color = TextSecondary, fontSize = 9.sp)
-        }
-        Spacer(Modifier.width(8.dp))
+        Checkbox(
+            checked = item.isPurchased,
+            onCheckedChange = { onToggle() },
+            colors = CheckboxDefaults.colors(checkedColor = NeonLime, checkmarkColor = OnLime)
+        )
+        Spacer(Modifier.width(4.dp))
         Column(Modifier.weight(1f)) {
             Text(item.name, fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 14.sp)
             Text(item.basis.ifBlank { "Other" }, color = NeonLime, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
             val buy = if (item.weeklyAmountLabel.isBlank()) "" else "Weekly: ${item.weeklyAmountLabel}"
             val daily = if (item.dailyAmountLabel.isBlank()) "" else "Daily: ${item.dailyAmountLabel}"
-            Text(listOf(buy, daily).filter { it.isNotEmpty() }.joinToString("  ·  "), color = TextSecondary, fontSize = 11.sp)
+            val line = listOf(buy, daily).filter { it.isNotEmpty() }.joinToString("  ·  ")
+            if (line.isNotEmpty()) Text(line, color = TextSecondary, fontSize = 11.sp)
         }
-        Column(horizontalAlignment = Alignment.End) {
-            Text("${item.dailyCalories} kcal", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            Text("${"%.1f".format(item.dailyProteinG)} g protein", color = TextSecondary, fontSize = 10.sp)
-            Row {
-                IconButton(onClick = onEdit, modifier = Modifier.size(32.dp)) { Icon(Icons.Default.Edit, "Edit", tint = TextSecondary, modifier = Modifier.size(17.dp)) }
-                IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) { Icon(Icons.Default.DeleteOutline, "Delete", tint = TextSecondary, modifier = Modifier.size(17.dp)) }
+        if (item.dailyCalories > 0 || item.dailyProteinG > 0.0) {
+            Column(horizontalAlignment = Alignment.End) {
+                if (item.dailyCalories > 0) Text("${item.dailyCalories} kcal", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                if (item.dailyProteinG > 0.0) Text("${"%.1f".format(item.dailyProteinG)} g protein", color = TextSecondary, fontSize = 10.sp)
             }
+            Spacer(Modifier.width(4.dp))
+        }
+        IconButton(onClick = onSelectRecipe, modifier = Modifier.size(32.dp)) {
+            Icon(
+                if (recipeSelected) Icons.Default.Bookmark else Icons.Outlined.BookmarkBorder,
+                contentDescription = if (recipeSelected) "Remove from recipe" else "Add to recipe",
+                tint = if (recipeSelected) NeonLime else TextSecondary,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        Column {
+            IconButton(onClick = onEdit, modifier = Modifier.size(32.dp)) { Icon(Icons.Default.Edit, "Edit", tint = TextSecondary, modifier = Modifier.size(16.dp)) }
+            IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) { Icon(Icons.Default.DeleteOutline, "Delete", tint = TextSecondary, modifier = Modifier.size(16.dp)) }
         }
     }
 }

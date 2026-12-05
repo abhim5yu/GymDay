@@ -13,7 +13,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,7 +43,11 @@ fun SettingsScreen(
     )
 
     Column(
-        Modifier.fillMaxSize().background(Background).verticalScroll(rememberScrollState())
+        Modifier
+            .fillMaxSize()
+            .background(Background)
+            .statusBarsPadding()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
@@ -79,7 +82,7 @@ fun SettingsScreen(
                 }
                 Switch(
                     checked = reminder.enabled, onCheckedChange = { vm.save(reminder.copy(enabled = it)) },
-                    colors = SwitchDefaults.colors(checkedTrackColor = NeonLime, checkedThumbColor = Color.Black)
+                    colors = SwitchDefaults.colors(checkedTrackColor = NeonLime, checkedThumbColor = OnLime)
                 )
             }
             Spacer(Modifier.height(12.dp))
@@ -145,7 +148,7 @@ private fun UpdateCard(vm: UpdateViewModel) {
                 LinearProgressIndicator(progress = { s.progress }, modifier = Modifier.fillMaxWidth(), color = NeonLime, trackColor = SurfaceAlt)
             }
             is UpdateState.Ready -> Text("Download complete. Ready to install.", color = NeonLime, fontWeight = FontWeight.Bold)
-            is UpdateState.Error -> Text(s.message, color = Color(0xFFCC4545), fontSize = 13.sp)
+            is UpdateState.Error -> Text(s.message, color = DangerRed, fontSize = 13.sp)
         }
         Spacer(Modifier.height(14.dp))
         when (val s = state) {

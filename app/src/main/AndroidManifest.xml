@@ -6,7 +6,7 @@
     <application
         android:name=".GymDayApp"
         android:allowBackup="true"
-        android:label="D-DAY"
+        android:label="GymDay"
         android:icon="@mipmap/ic_launcher"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <provider
@@ -39,7 +39,7 @@
         <receiver
             android:name=".widget.GymDayWidgetReceiver"
             android:exported="true"
-            android:label="D-DAY Workout">
+            android:label="GymDay Workout">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

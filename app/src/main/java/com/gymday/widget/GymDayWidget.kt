@@ -42,8 +42,8 @@ interface WidgetEntryPoint {
     fun workoutDao(): WorkoutDao
 }
 
-private val WidgetBg = Color(0xFF0B0B0B)
-private val WidgetLime = Color(0xFFC6FF3D)
+private val WidgetBg = Color(0xFF17181B)
+private val WidgetLime = Color(0xFFB9F229)
 private val WidgetWhite = Color(0xFFFFFFFF)
 private val WidgetGrey = Color(0xFFA0A0A0)
 
@@ -78,13 +78,13 @@ class GymDayWidget : GlanceAppWidget() {
                 verticalAlignment = androidx.glance.layout.Alignment.Vertical.CenterVertically
             ) {
                 Text(
-                    "D-DAY  •  TODAY",
+                    "GYMDAY  •  TODAY",
                     style = TextStyle(color = ColorProvider(WidgetLime), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 )
                 Spacer(GlanceModifier.height(4.dp))
                 when {
                     names == null -> Text(
-                        "Open D-DAY to load your plan",
+                        "Open GymDay to load your plan",
                         style = TextStyle(color = ColorProvider(WidgetWhite), fontSize = 14.sp)
                     )
                     names.isEmpty() -> Text(

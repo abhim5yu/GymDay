@@ -41,6 +41,7 @@ fun ImportPlanScreen(onBack: () -> Unit, vm: ImportPlanViewModel = hiltViewModel
 
     Column(
         Modifier.fillMaxSize().background(Background)
+            .statusBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -67,17 +68,22 @@ fun ImportPlanScreen(onBack: () -> Unit, vm: ImportPlanViewModel = hiltViewModel
             Spacer(Modifier.height(12.dp))
             Text("Copy the prompt, generate your plan, then paste the response below. Review everything before saving.", color = TextSecondary, fontSize = 13.sp, lineHeight = 19.sp)
             Spacer(Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { showPrompt = !showPrompt }) {
-                    Icon(if (showPrompt) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(
+                    onClick = { showPrompt = !showPrompt },
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
+                ) {
+                    Icon(if (showPrompt) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
                     Text(if (showPrompt) "Hide prompt" else "View prompt")
                 }
-                Spacer(Modifier.weight(1f))
                 OutlinedButton(
                     onClick = {
                         clipboard.setText(AnnotatedString(PlanPrompt.TEXT))
                         promptCopied = true
                     },
+                    modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
                 ) {
                     Icon(Icons.Default.ContentCopy, null, modifier = Modifier.size(16.dp))
