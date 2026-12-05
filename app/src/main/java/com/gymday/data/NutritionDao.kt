@@ -19,4 +19,10 @@ interface NutritionDao {
 
     @Update
     suspend fun update(item: NutritionItemEntity)
+
+    @Query("DELETE FROM nutrition_items WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("DELETE FROM nutrition_items")
+    suspend fun deleteAll()
 }

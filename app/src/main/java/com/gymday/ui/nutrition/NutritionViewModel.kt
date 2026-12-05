@@ -14,4 +14,8 @@ import javax.inject.Inject
 class NutritionViewModel @Inject constructor(private val repository: NutritionRepository) : ViewModel() {
     val items = repository.items().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     fun toggle(item: NutritionItemEntity) = viewModelScope.launch { repository.toggle(item) }
+    fun save(item: NutritionItemEntity) = viewModelScope.launch {
+        if (item.id == 0L) repository.add(item) else repository.update(item)
+    }
+    fun delete(id: Long) = viewModelScope.launch { repository.delete(id) }
 }

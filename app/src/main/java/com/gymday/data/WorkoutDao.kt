@@ -34,4 +34,10 @@ interface WorkoutDao {
 
     @Query("DELETE FROM exercises WHERE dayOfWeek = :day")
     suspend fun deleteExercisesForDay(day: Int)
+
+    @Query("DELETE FROM exercises")
+    suspend fun deleteAllExercises()
+
+    @Query("DELETE FROM workouts")
+    suspend fun deleteAllWorkouts()
 }
