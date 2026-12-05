@@ -1,9 +1,9 @@
 package com.gymday.ui.home
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -11,7 +11,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.UploadFile
@@ -25,13 +24,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -56,35 +50,38 @@ fun HomeScreen(
         val cal = Calendar.getInstance()
         ((cal.get(Calendar.DAY_OF_WEEK) + 5) % 7) + 1
     }
-    // Day-of-month numbers for Mon..Sun of the current week
     val weekDates = remember {
         val cal = Calendar.getInstance()
         cal.add(Calendar.DAY_OF_YEAR, -((cal.get(Calendar.DAY_OF_WEEK) + 5) % 7))
         List(7) { i ->
-            val c = cal.clone() as Calendar
-            c.add(Calendar.DAY_OF_YEAR, i)
-            c.get(Calendar.DAY_OF_MONTH)
+            val date = cal.clone() as Calendar
+            date.add(Calendar.DAY_OF_YEAR, i)
+            date.get(Calendar.DAY_OF_MONTH)
         }
     }
-    LaunchedEffect(Unit) { vm.selectDay(today) }
+
+    LaunchedEffect(today) { vm.selectDay(today) }
     val workouts by vm.allWorkouts.collectAsState()
     val exercises by vm.exercises.collectAsState()
-    val todaySplit = workouts.find { it.dayOfWeek == today }?.splitName ?: "—"
+    val todaySplit = workouts.find { it.dayOfWeek == today }?.splitName.orEmpty()
     val completed = exercises.count { it.isCompleted }
-    val dateLabel = remember { SimpleDateFormat("MMM d, yyyy", Locale.getDefault()).format(Date()) }
-    val progress = if (exercises.isEmpty()) 0f else completed.toFloat() / exercises.size
+    val dateLabel = remember {
+        SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date())
+    }
+    val hasTodayWorkout = todaySplit.isNotBlank() && !todaySplit.startsWith("Rest", ignoreCase = true)
 
     Column(
         Modifier
             .fillMaxSize()
             .background(Background)
             .verticalScroll(rememberScrollState())
-            .padding(20.dp)
+            .padding(horizontal = 20.dp, vertical = 18.dp)
     ) {
+        // Brand header
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(dayNames[today - 1], fontWeight = FontWeight.Black, fontSize = 38.sp, letterSpacing = (-1).sp, color = TextPrimary)
-                Text(dateLabel, color = TextSecondary, fontSize = 14.sp)
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                Text("Gym", color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 34.sp, letterSpacing = (-1.5).sp)
+                Text("Day", color = NeonLime, fontWeight = FontWeight.Black, fontSize = 34.sp, letterSpacing = (-1.5).sp)
             }
             Box(
                 Modifier
@@ -92,149 +89,220 @@ fun HomeScreen(
                     .premiumCard(16.dp)
                     .clickable(onClick = onSettings),
                 contentAlignment = Alignment.Center
-            ) { Icon(Icons.Default.Settings, "Settings", tint = TextPrimary) }
+            ) {
+                Icon(Icons.Default.Settings, contentDescription = "Settings", tint = TextPrimary)
+            }
         }
+        Text("Your plan. Organized.", color = TextSecondary, fontSize = 14.sp)
         Spacer(Modifier.height(22.dp))
 
-        // Hero card
-        Box(
+        // Main workflow: import a plan generated in any AI app.
+        Row(
             Modifier
                 .fillMaxWidth()
-                .premiumCard(28.dp)
-                .clickable { onOpenDay(today) }
+                .premiumCard(22.dp)
+                .clickable(onClick = onImportPlan)
+                .padding(18.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 Modifier
-                    .size(220.dp)
-                    .align(Alignment.TopEnd)
-                    .offset(x = 70.dp, y = (-70).dp)
-                    .background(
-                        Brush.radialGradient(listOf(NeonLime.copy(alpha = 0.28f), Color.Transparent)),
-                        CircleShape
+                    .size(46.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(NeonLime.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.UploadFile, contentDescription = null, tint = NeonLime)
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Import workout plan", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                Spacer(Modifier.height(3.dp))
+                Text("Paste a plan from ChatGPT, Gemini or any AI", color = TextSecondary, fontSize = 12.sp, lineHeight = 16.sp)
+            }
+            Spacer(Modifier.width(8.dp))
+            Text("Paste", color = NeonLime, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = NeonLime)
+        }
+
+        Spacer(Modifier.height(28.dp))
+
+        // Today's workout comes directly from the saved weekly plan.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Workout of the Day", color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp)
+                Text(dateLabel, color = TextSecondary, fontSize = 13.sp)
+            }
+            Box(
+                Modifier
+                    .clip(CircleShape)
+                    .background(SurfaceAlt)
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+            ) {
+                Text("DAY $today", color = NeonLime, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .premiumCard(24.dp)
+                .clickable { onOpenDay(today) }
+                .padding(20.dp)
+        ) {
+            Row(verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        if (todaySplit.isBlank()) "No workout saved" else todaySplit,
+                        color = TextPrimary,
+                        fontSize = 27.sp,
+                        lineHeight = 31.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = (-0.7).sp
                     )
-            )
-            Column(Modifier.padding(22.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("TODAY'S WORKOUT", color = NeonLime, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.4.sp)
-                        Spacer(Modifier.height(6.dp))
-                        Text(todaySplit, color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 28.sp, letterSpacing = (-0.5).sp)
-                        Text("${exercises.size} exercises", color = TextSecondary, fontSize = 14.sp)
-                    }
-                    if (exercises.isNotEmpty()) {
-                        ProgressRing(progress, "${(progress * 100).toInt()}%")
-                    } else {
-                        Icon(Icons.Default.ChevronRight, null, tint = TextSecondary)
+                    Spacer(Modifier.height(7.dp))
+                    Text(
+                        when {
+                            hasTodayWorkout -> "${exercises.size} exercises"
+                            todaySplit.startsWith("Rest", ignoreCase = true) -> "Recovery day"
+                            else -> "Import a plan to see today's workout"
+                        },
+                        color = TextSecondary,
+                        fontSize = 13.sp
+                    )
+                }
+                Box(
+                    Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(NeonLime.copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.ChevronRight, contentDescription = "View workout", tint = NeonLime)
+                }
+            }
+
+            if (exercises.isNotEmpty()) {
+                Spacer(Modifier.height(16.dp))
+                exercises.take(3).forEachIndexed { index, exercise ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            Modifier.size(6.dp).background(NeonLime, CircleShape)
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            exercise.name,
+                            Modifier.weight(1f),
+                            color = TextPrimary,
+                            fontSize = 13.sp,
+                            maxLines = 1
+                        )
+                        Text(
+                            "${exercise.sets} × ${exercise.reps}",
+                            color = TextSecondary,
+                            fontSize = 12.sp
+                        )
                     }
                 }
-                Spacer(Modifier.height(18.dp))
-                if (exercises.isNotEmpty()) {
-                    Text("$completed of ${exercises.size} done", color = TextSecondary, fontSize = 13.sp)
+                if (exercises.size > 3) {
+                    Text("+ ${exercises.size - 3} more exercises", color = NeonLime, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "$completed of ${exercises.size} completed  ·  View workout",
+                    color = TextSecondary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            } else {
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    if (todaySplit.startsWith("Rest", ignoreCase = true)) "Take it easy. Your plan has scheduled recovery today."
+                    else "Your saved plan will appear here, organized by day.",
+                    color = TextSecondary,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp
+                )
+                if (!hasTodayWorkout) {
                     Spacer(Modifier.height(14.dp))
-                    AccentButton(
-                        text = "Start Workout",
-                        onClick = { onOpenDay(today) },
-                        modifier = Modifier.fillMaxWidth(),
-                        icon = Icons.Default.PlayArrow
-                    )
-                } else {
-                    Text(
-                        if (todaySplit.startsWith("Rest")) "Rest day — recover and hydrate." else "No exercises yet for this day.",
-                        color = TextSecondary, fontSize = 14.sp
-                    )
+                    Text("Import a plan  →", color = NeonLime, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
 
-        Spacer(Modifier.height(14.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            QuickCard(Modifier.weight(1f), Icons.Default.ShoppingCart, "Nutrition", "Shop list", onNutrition)
-            QuickCard(Modifier.weight(1f), Icons.Default.UploadFile, "Import Plan", "From text", onImportPlan)
-        }
+        Spacer(Modifier.height(28.dp))
 
-        Spacer(Modifier.height(26.dp))
-        SectionLabel("Your plan")
+        // Existing weekly workout data, shown as a compact horizontal schedule.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Your weekly plan", Modifier.weight(1f), color = TextPrimary, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+            Text("7 days", color = TextSecondary, fontSize = 12.sp)
+        }
         Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            dayNames.indices.forEach { idx ->
-                val day = idx + 1
-                val split = workouts.find { it.dayOfWeek == day }?.splitName ?: ""
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            dayNames.indices.forEach { index ->
+                val day = index + 1
+                val split = workouts.find { it.dayOfWeek == day }?.splitName.orEmpty()
                 val isToday = day == today
-                val hasWorkout = split.isNotBlank() && !split.startsWith("Rest")
-                val shape = RoundedCornerShape(16.dp)
+                val hasWorkout = split.isNotBlank() && !split.startsWith("Rest", ignoreCase = true)
+                val shape = RoundedCornerShape(17.dp)
                 Column(
                     Modifier
-                        .weight(1f)
+                        .width(92.dp)
                         .clip(shape)
                         .background(if (isToday) AccentBrush else CardBrush, shape)
                         .border(1.dp, if (isToday) NeonLime else Border, shape)
                         .clickable { onOpenDay(day) }
-                        .padding(vertical = 12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                        .padding(horizontal = 10.dp, vertical = 13.dp),
+                    horizontalAlignment = Alignment.Start
                 ) {
+                    Text(dayNames[index].take(3).uppercase(), color = if (isToday) Color.Black else TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(7.dp))
+                    Text(weekDates[index].toString(), color = if (isToday) Color.Black else TextPrimary, fontSize = 23.sp, fontWeight = FontWeight.Black)
+                    Spacer(Modifier.height(9.dp))
                     Text(
-                        dayNames[idx].take(3),
-                        color = if (isToday) Color.Black else TextSecondary,
-                        fontSize = 11.sp, fontWeight = FontWeight.Bold
+                        when {
+                            split.isBlank() -> "Not set"
+                            split.startsWith("Rest", ignoreCase = true) -> "Rest"
+                            else -> split
+                        },
+                        color = if (isToday) Color.Black else if (hasWorkout) TextPrimary else TextSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = if (isToday || hasWorkout) FontWeight.Bold else FontWeight.Normal,
+                        maxLines = 2,
+                        minLines = 2,
+                        lineHeight = 13.sp
                     )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        weekDates[idx].toString(),
-                        color = if (isToday) Color.Black else TextPrimary,
-                        fontSize = 17.sp, fontWeight = FontWeight.Black
-                    )
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(8.dp))
                     Box(
                         Modifier
                             .size(5.dp)
-                            .background(
-                                when {
-                                    isToday -> Color.Black
-                                    hasWorkout -> NeonLime
-                                    else -> Border
-                                },
-                                CircleShape
-                            )
+                            .background(if (hasWorkout || isToday) (if (isToday) Color.Black else NeonLime) else Border, CircleShape)
                     )
                 }
             }
         }
-    }
-}
 
-@Composable
-private fun ProgressRing(progress: Float, label: String) {
-    Box(Modifier.size(84.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val stroke = 9.dp.toPx()
-            val inset = stroke / 2
-            val topLeft = Offset(inset, inset)
-            val arcSize = Size(size.width - stroke, size.height - stroke)
-            drawArc(SurfaceAlt, 0f, 360f, false, topLeft = topLeft, size = arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
-            if (progress > 0f) {
-                drawArc(NeonLime, -90f, 360f * progress, false, topLeft = topLeft, size = arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
-            }
-        }
-        Text(label, color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 18.sp)
-    }
-}
-
-@Composable
-private fun QuickCard(modifier: Modifier, icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
-    Column(
-        modifier
-            .premiumCard(22.dp)
-            .clickable(onClick = onClick)
-            .padding(18.dp)
-    ) {
-        Box(
+        Spacer(Modifier.height(18.dp))
+        Row(
             Modifier
-                .size(40.dp)
-                .background(NeonLime.copy(alpha = 0.14f), RoundedCornerShape(12.dp)),
-            contentAlignment = Alignment.Center
-        ) { Icon(icon, null, tint = NeonLime) }
-        Spacer(Modifier.height(12.dp))
-        Text(title, color = TextPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
-        Text(subtitle, color = TextSecondary, fontSize = 12.sp)
+                .fillMaxWidth()
+                .premiumCard(18.dp)
+                .clickable(onClick = onNutrition)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Default.ShoppingCart, contentDescription = null, tint = NeonLime)
+            Spacer(Modifier.width(12.dp))
+            Text("Nutrition & shopping list", Modifier.weight(1f), color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = TextSecondary)
+        }
+        Spacer(Modifier.height(18.dp))
     }
 }
