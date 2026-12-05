@@ -19,5 +19,7 @@ data class ExerciseEntity(
     val weight: String = "",
     val isCompleted: Boolean = false,
     val notes: String = "",
-    val mediaPath: String? = null
+    val mediaPath: String? = null,
+    val instructionSteps: String = "",
+    val targetMuscles: String = ""
 )
