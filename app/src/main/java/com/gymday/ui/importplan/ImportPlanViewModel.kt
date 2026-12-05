@@ -28,18 +28,37 @@ class ImportPlanViewModel @Inject constructor(
     private val _saved = MutableStateFlow(false)
     val saved: StateFlow<Boolean> = _saved.asStateFlow()
 
+    private val _error = MutableStateFlow<String?>(null)
+    val error: StateFlow<String?> = _error.asStateFlow()
+
     fun analyze(text: String) {
-        val parsed = PlanTextParser.parsePlan(text)
-        _preview.value = parsed.days
-        _nutritionPreview.value = parsed.foods
+        _error.value = null
         _saved.value = false
+        try {
+            val parsed = PlanTextParser.parsePlan(text)
+            if (parsed.days.isEmpty() && parsed.foods.isEmpty()) {
+                _preview.value = emptyList()
+                _nutritionPreview.value = emptyList()
+                _error.value = "No workouts or shopping-list items found. Check the JSON structure."
+                return
+            }
+            _preview.value = parsed.days
+            _nutritionPreview.value = parsed.foods
+        } catch (e: Exception) {
+            _preview.value = emptyList()
+            _nutritionPreview.value = emptyList()
+            _error.value = e.message ?: "Unable to read this plan. Check the JSON."
+        }
     }
 
     fun save() = viewModelScope.launch {
-        repository.applyParsedPlan(_preview.value)
-        if (_nutritionPreview.value.isNotEmpty()) {
-            nutritionRepository.replaceAll(_nutritionPreview.value)
+        _error.value = null
+        try {
+            if (_preview.value.isNotEmpty()) repository.applyParsedPlan(_preview.value)
+            if (_nutritionPreview.value.isNotEmpty()) nutritionRepository.replaceAll(_nutritionPreview.value)
+            _saved.value = true
+        } catch (e: Exception) {
+            _error.value = e.message ?: "Unable to save this plan."
         }
-        _saved.value = true
     }
 }
