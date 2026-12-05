@@ -13,35 +13,37 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 private val DarkColors = darkColorScheme(
-    background = Color(0xFF141311),
-    surface = Color(0xFF1D1B19),
-    surfaceVariant = Color(0xFF2A2623),
-    outline = Color(0xFF49413D),
-    primary = Color(0xFFFFB4A5),
-    onPrimary = Color(0xFF5F160C),
-    onPrimaryContainer = Color(0xFFFFDAD3),
-    primaryContainer = Color(0xFF812B1D),
-    secondary = Color(0xFFD5C2B9),
-    onSecondary = Color(0xFF392E29),
-    onBackground = Color(0xFFECE1DC),
-    onSurface = Color(0xFFECE1DC),
-    onSurfaceVariant = Color(0xFFD0BFB8)
+    background = Color(0xFF17181B),
+    surface = Color(0xFF202226),
+    surfaceVariant = Color(0xFF282B30),
+    outline = Color(0xFF3A3E44),
+    primary = Color(0xFFB9F229),
+    onPrimary = Color(0xFF13210A),
+    onPrimaryContainer = Color(0xFFD8F7A0),
+    primaryContainer = Color(0xFF2B3A12),
+    secondary = Color(0xFF8FE3C0),
+    onSecondary = Color(0xFF073226),
+    error = Color(0xFFFF8A80),
+    onBackground = Color(0xFFF3F1EA),
+    onSurface = Color(0xFFF3F1EA),
+    onSurfaceVariant = Color(0xFFA8A79E)
 )
 
 private val LightColors = lightColorScheme(
-    background = Color(0xFFF7F5F2),
-    surface = Color(0xFFFFFBF8),
-    surfaceVariant = Color(0xFFF0EAE5),
-    outline = Color(0xFFDED3CC),
-    primary = Color(0xFFB43F2C),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFFFDAD3),
-    onPrimaryContainer = Color(0xFF410900),
-    secondary = Color(0xFF75574E),
+    background = Color(0xFFFAF8F3),
+    surface = Color(0xFFFFFFFF),
+    surfaceVariant = Color(0xFFF0EEE6),
+    outline = Color(0xFFE2DFD4),
+    primary = Color(0xFF8FBF1E),
+    onPrimary = Color(0xFF0F1A07),
+    primaryContainer = Color(0xFFE2F5AE),
+    onPrimaryContainer = Color(0xFF1F2E0A),
+    secondary = Color(0xFF4FA585),
     onSecondary = Color.White,
-    onBackground = Color(0xFF211A17),
-    onSurface = Color(0xFF211A17),
-    onSurfaceVariant = Color(0xFF665A55)
+    error = Color(0xFFB3261E),
+    onBackground = Color(0xFF20211D),
+    onSurface = Color(0xFF20211D),
+    onSurfaceVariant = Color(0xFF6B6A61)
 )
 
 private val GymDayTypography = Typography(
@@ -73,8 +75,17 @@ val Surface: Color @Composable get() = MaterialTheme.colorScheme.surface
 val SurfaceAlt: Color @Composable get() = MaterialTheme.colorScheme.surfaceVariant
 val Border: Color @Composable get() = MaterialTheme.colorScheme.outline
 val NeonLime: Color @Composable get() = MaterialTheme.colorScheme.primary
+val OnLime: Color @Composable get() = MaterialTheme.colorScheme.onPrimary
 val LimeDeep: Color @Composable get() = MaterialTheme.colorScheme.secondary
 val TextPrimary: Color @Composable get() = MaterialTheme.colorScheme.onBackground
 val TextSecondary: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+val DangerRed: Color @Composable get() = MaterialTheme.colorScheme.error
 val AccentBrush: Brush @Composable get() = SolidColor(NeonLime)
 val CardBrush: Brush @Composable get() = SolidColor(Surface)
+
+// Restrained secondary accents for categorical variety (stat tiles, category tags) —
+// used sparingly alongside the single Neon Lime primary accent, never as a primary CTA color.
+val Mint: Color @Composable get() = if (androidx.compose.foundation.isSystemInDarkTheme()) Color(0xFF8FE3C0) else Color(0xFF3E8F72)
+val Lavender: Color @Composable get() = if (androidx.compose.foundation.isSystemInDarkTheme()) Color(0xFFC9BFFF) else Color(0xFF7A6FD1)
+val Peach: Color @Composable get() = if (androidx.compose.foundation.isSystemInDarkTheme()) Color(0xFFFFC9A6) else Color(0xFFD1793F)
+val SkyBlue: Color @Composable get() = if (androidx.compose.foundation.isSystemInDarkTheme()) Color(0xFFA9D8FF) else Color(0xFF3B7FBF)
