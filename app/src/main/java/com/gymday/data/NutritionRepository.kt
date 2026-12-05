@@ -24,7 +24,7 @@ class NutritionRepository @Inject constructor(private val dao: NutritionDao) {
                     weeklyAmountLabel = it.weekly,
                     dailyCalories = it.calories,
                     dailyProteinG = it.proteinG,
-                    basis = ""
+                    basis = it.category
                 )
             )
         }
