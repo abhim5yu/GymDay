@@ -36,7 +36,7 @@ fun ImportPlanScreen(onBack: () -> Unit, vm: ImportPlanViewModel = hiltViewModel
         }
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
-            value = text, onValueChange = { text = it; if (error != null) vm.analyze("") },
+            value = text, onValueChange = { text = it },
             label = { Text("Paste JSON or an older text plan") },
             modifier = Modifier.fillMaxWidth().weight(1f),
             colors = OutlinedTextFieldDefaults.colors(
