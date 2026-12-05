@@ -3,6 +3,7 @@ package com.gymday.di
 import android.content.Context
 import androidx.room.Room
 import com.gymday.data.GymDayDatabase
+import com.gymday.data.NutritionDao
 import com.gymday.data.WorkoutDao
 import dagger.Module
 import dagger.Provides
@@ -16,8 +17,13 @@ import javax.inject.Singleton
 object AppModule {
     @Provides @Singleton
     fun database(@ApplicationContext context: Context): GymDayDatabase =
-        Room.databaseBuilder(context, GymDayDatabase::class.java, "gymday.db").build()
+        Room.databaseBuilder(context, GymDayDatabase::class.java, "gymday.db")
+            .fallbackToDestructiveMigration(true)
+            .build()
 
     @Provides
     fun dao(db: GymDayDatabase): WorkoutDao = db.workoutDao()
+
+    @Provides
+    fun nutritionDao(db: GymDayDatabase): NutritionDao = db.nutritionDao()
 }
