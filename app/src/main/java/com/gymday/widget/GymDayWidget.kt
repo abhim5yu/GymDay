@@ -1,30 +1,67 @@
 package com.gymday.widget
 
 import android.content.Context
-import androidx.glance.*
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.glance.GlanceId
+import androidx.glance.GlanceModifier
 import androidx.glance.action.clickable
-import androidx.glance.appwidget.*
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.action.actionStartActivity
-import androidx.glance.layout.*
+import androidx.glance.appwidget.cornerRadius
+import androidx.glance.appwidget.provideContent
+import androidx.glance.background
+import androidx.glance.layout.Column
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.height
+import androidx.glance.layout.padding
+import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import androidx.compose.ui.unit.dp
-import android.content.Intent
-import android.net.Uri
 import com.gymday.MainActivity
-import com.gymday.data.GymDayDatabase
+import com.gymday.data.WorkoutDao
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Calendar
 
+/** Gives the widget the app's single Room database instead of opening a second one. */
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface WidgetEntryPoint {
+    fun workoutDao(): WorkoutDao
+}
+
+private val WidgetBg = Color(0xFF0B0B0B)
+private val WidgetLime = Color(0xFFC6FF3D)
+private val WidgetWhite = Color(0xFFFFFFFF)
+private val WidgetGrey = Color(0xFFA0A0A0)
+
 class GymDayWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val day = ((Calendar.getInstance().get(Calendar.DAY_OF_WEEK) + 5) % 7) + 1
-        val content = withContext(Dispatchers.IO) {
-            val db = androidx.room.Room.databaseBuilder(context, GymDayDatabase::class.java, "gymday.db").build()
-            val exercises = db.workoutDao().getExercises(day)
-            exercises.take(3).map { it.name }
+        // null = could not read the database; empty = nothing planned for today
+        val names: List<String>? = withContext(Dispatchers.IO) {
+            try {
+                EntryPointAccessors.fromApplication(context.applicationContext, WidgetEntryPoint::class.java)
+                    .workoutDao()
+                    .getExercises(day)
+                    .take(3)
+                    .map { it.name }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                null
+            }
         }
         provideContent {
             val intent = Intent(context, MainActivity::class.java).apply {
@@ -32,15 +69,40 @@ class GymDayWidget : GlanceAppWidget() {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             }
             Column(
-                modifier = GlanceModifier.fillMaxSize().background(ColorProvider(android.graphics.Color.rgb(250, 247, 239)))
-                    .cornerRadius(18.dp).padding(14.dp).clickable(actionStartActivity(intent)),
+                modifier = GlanceModifier
+                    .fillMaxSize()
+                    .background(ColorProvider(WidgetBg))
+                    .cornerRadius(22.dp)
+                    .padding(16.dp)
+                    .clickable(actionStartActivity(intent)),
                 verticalAlignment = androidx.glance.layout.Alignment.Vertical.CenterVertically
             ) {
-                Text("GYMDAY  •  TODAY", style = TextStyle(color = ColorProvider(android.graphics.Color.DKGRAY)))
-                Text("Your workout", style = TextStyle(color = ColorProvider(android.graphics.Color.BLACK)))
-                if (content.isEmpty()) Text("No exercises added yet")
-                else content.forEach { Text("• $it") }
-                Text("Tap to open →", style = TextStyle(color = ColorProvider(android.graphics.Color.DKGRAY)))
+                Text(
+                    "D-DAY  •  TODAY",
+                    style = TextStyle(color = ColorProvider(WidgetLime), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                )
+                Spacer(GlanceModifier.height(4.dp))
+                when {
+                    names == null -> Text(
+                        "Open D-DAY to load your plan",
+                        style = TextStyle(color = ColorProvider(WidgetWhite), fontSize = 14.sp)
+                    )
+                    names.isEmpty() -> Text(
+                        "Rest day or no exercises yet",
+                        style = TextStyle(color = ColorProvider(WidgetWhite), fontSize = 14.sp)
+                    )
+                    else -> names.forEach {
+                        Text(
+                            "•  $it",
+                            style = TextStyle(color = ColorProvider(WidgetWhite), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        )
+                    }
+                }
+                Spacer(GlanceModifier.height(6.dp))
+                Text(
+                    "Tap to open →",
+                    style = TextStyle(color = ColorProvider(WidgetGrey), fontSize = 11.sp)
+                )
             }
         }
     }
