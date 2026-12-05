@@ -9,13 +9,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material3.*
@@ -130,6 +133,7 @@ fun WorkoutScreen(day: Int, onBack: () -> Unit, vm: WorkoutViewModel = hiltViewM
 @Composable
 private fun ExerciseCard(item: ExerciseEntity, vm: WorkoutViewModel) {
     var expanded by remember { mutableStateOf(false) }
+    var showEdit by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().premiumCard(18.dp).padding(13.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (item.mediaPath != null) {
@@ -154,6 +158,7 @@ private fun ExerciseCard(item: ExerciseEntity, vm: WorkoutViewModel) {
                 checked = item.isCompleted, onCheckedChange = { vm.toggle(item) },
                 colors = CheckboxDefaults.colors(checkedColor = NeonLime, checkmarkColor = OnLime)
             )
+            IconButton(onClick = { showEdit = true }) { Icon(Icons.Default.Edit, "Edit exercise", tint = TextSecondary) }
             IconButton(onClick = { expanded = !expanded }) { Icon(Icons.Default.ExpandMore, "Details", tint = TextSecondary) }
         }
         if (expanded) {
@@ -181,6 +186,14 @@ private fun ExerciseCard(item: ExerciseEntity, vm: WorkoutViewModel) {
             }
         }
     }
+    if (showEdit) {
+        EditExerciseDialog(
+            vm = vm,
+            item = item,
+            onDismiss = { showEdit = false },
+            onSave = { updated -> vm.update(updated); showEdit = false }
+        )
+    }
 }
 
 @Composable
@@ -204,7 +217,10 @@ private fun AddExerciseDialog(
         onDismissRequest = onDismiss,
         title = { Text("Add exercise") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 OutlinedTextField(name, { name = it }, label = { Text("Exercise name") })
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     OutlinedTextField(sets, { sets = it }, label = { Text("Sets") }, modifier = Modifier.weight(1f))
@@ -224,6 +240,83 @@ private fun AddExerciseDialog(
             TextButton(onClick = {
                 if (name.isNotBlank()) onSave(name.trim(), sets.toIntOrNull() ?: 3, reps, weight, notes, mediaPath, "", muscles)
             }) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+/** Lets you change every field of an existing exercise, including swapping or removing its demo photo/GIF. */
+@Composable
+private fun EditExerciseDialog(
+    vm: WorkoutViewModel,
+    item: ExerciseEntity,
+    onDismiss: () -> Unit,
+    onSave: (ExerciseEntity) -> Unit
+) {
+    var name by remember { mutableStateOf(item.name) }
+    var sets by remember { mutableStateOf(item.sets.toString()) }
+    var reps by remember { mutableStateOf(item.reps) }
+    var weight by remember { mutableStateOf(item.weight) }
+    var notes by remember { mutableStateOf(item.notes) }
+    var muscles by remember { mutableStateOf(item.targetMuscles) }
+    var mediaPath by remember { mutableStateOf(item.mediaPath) }
+    val scope = rememberCoroutineScope()
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) scope.launch { mediaPath = vm.importMedia(uri) }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Edit exercise") },
+        text = {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                OutlinedTextField(name, { name = it }, label = { Text("Exercise name") })
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(sets, { sets = it }, label = { Text("Sets") }, modifier = Modifier.weight(1f))
+                    OutlinedTextField(reps, { reps = it }, label = { Text("Reps") }, modifier = Modifier.weight(1f))
+                }
+                OutlinedTextField(weight, { weight = it }, label = { Text("Weight") })
+                OutlinedTextField(muscles, { muscles = it }, label = { Text("Target muscles (optional)") })
+                OutlinedTextField(notes, { notes = it }, label = { Text("Notes / form cues") })
+
+                val currentMedia = mediaPath
+                if (currentMedia != null) {
+                    AsyncImage(
+                        model = File(currentMedia), contentDescription = name,
+                        modifier = Modifier.size(72.dp).clip(RoundedCornerShape(12.dp)),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(onClick = { launcher.launch("image/*") }) {
+                        Icon(Icons.Default.AddAPhoto, null)
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (currentMedia == null) "Add demo photo/GIF" else "Change photo/GIF")
+                    }
+                    if (currentMedia != null) {
+                        TextButton(onClick = { mediaPath = null }) { Text("Remove") }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                if (name.isNotBlank()) {
+                    onSave(
+                        item.copy(
+                            name = name.trim(),
+                            sets = sets.toIntOrNull() ?: item.sets,
+                            reps = reps,
+                            weight = weight,
+                            notes = notes,
+                            targetMuscles = muscles,
+                            mediaPath = mediaPath
+                        )
+                    )
+                }
+            }) { Text("Save changes") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )

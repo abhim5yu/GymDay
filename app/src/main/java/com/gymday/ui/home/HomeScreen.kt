@@ -21,7 +21,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,15 +61,20 @@ fun HomeScreen(
         }
     }
 
-    LaunchedEffect(today) { vm.selectDay(today) }
+    // The day currently previewed in the "Workout of the Day" card. Starts on today,
+    // but tapping any day in the weekly strip below re-points this at that day instead
+    // of immediately navigating away, so the card always shows what's selected.
+    var selectedDay by remember { mutableStateOf(today) }
+
+    LaunchedEffect(selectedDay) { vm.selectDay(selectedDay) }
     val workouts by vm.allWorkouts.collectAsState()
     val exercises by vm.exercises.collectAsState()
-    val todaySplit = workouts.find { it.dayOfWeek == today }?.splitName.orEmpty()
+    val selectedSplit = workouts.find { it.dayOfWeek == selectedDay }?.splitName.orEmpty()
     val completed = exercises.count { it.isCompleted }
     val dateLabel = remember {
         SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date())
     }
-    val hasTodayWorkout = todaySplit.isNotBlank() && !todaySplit.startsWith("Rest", ignoreCase = true)
+    val hasSelectedWorkout = selectedSplit.isNotBlank() && !selectedSplit.startsWith("Rest", ignoreCase = true)
 
     Column(
         Modifier
@@ -127,11 +134,17 @@ fun HomeScreen(
 
         Spacer(Modifier.height(28.dp))
 
-        // Today's workout comes directly from the saved weekly plan.
+        // Previewed day comes directly from the saved weekly plan — tap a day below to change it.
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Workout of the Day", color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp)
-                Text(dateLabel, color = TextSecondary, fontSize = 13.sp)
+                Text(
+                    if (selectedDay == today) "Workout of the Day" else "${dayNames[selectedDay - 1]}'s Plan",
+                    color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp
+                )
+                Text(
+                    if (selectedDay == today) dateLabel else "Previewing day $selectedDay of your weekly plan",
+                    color = TextSecondary, fontSize = 13.sp
+                )
             }
             Box(
                 Modifier
@@ -139,7 +152,10 @@ fun HomeScreen(
                     .background(SurfaceAlt)
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             ) {
-                Text("DAY $today", color = NeonLime, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    if (selectedDay == today) "TODAY" else "DAY $selectedDay",
+                    color = NeonLime, fontSize = 11.sp, fontWeight = FontWeight.Bold
+                )
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -148,13 +164,13 @@ fun HomeScreen(
             Modifier
                 .fillMaxWidth()
                 .premiumCard(24.dp)
-                .clickable { onOpenDay(today) }
+                .clickable { onOpenDay(selectedDay) }
                 .padding(20.dp)
         ) {
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        if (todaySplit.isBlank()) "No workout saved" else todaySplit,
+                        if (selectedSplit.isBlank()) "No workout saved" else selectedSplit,
                         color = TextPrimary,
                         fontSize = 27.sp,
                         lineHeight = 31.sp,
@@ -164,9 +180,9 @@ fun HomeScreen(
                     Spacer(Modifier.height(7.dp))
                     Text(
                         when {
-                            hasTodayWorkout -> "${exercises.size} exercises"
-                            todaySplit.startsWith("Rest", ignoreCase = true) -> "Recovery day"
-                            else -> "Import a plan to see today's workout"
+                            hasSelectedWorkout -> "${exercises.size} exercises"
+                            selectedSplit.startsWith("Rest", ignoreCase = true) -> "Recovery day"
+                            else -> "Import a plan to see this day's workout"
                         },
                         color = TextSecondary,
                         fontSize = 13.sp
@@ -221,7 +237,7 @@ fun HomeScreen(
             } else {
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    if (todaySplit.startsWith("Rest", ignoreCase = true)) "Take it easy. Your plan has scheduled recovery today."
+                    if (selectedSplit.startsWith("Rest", ignoreCase = true)) "Take it easy. Your plan has scheduled recovery this day."
                     else "Your saved plan will appear here, organized by day.",
                     color = TextSecondary,
                     fontSize = 13.sp,
@@ -232,7 +248,7 @@ fun HomeScreen(
 
         Spacer(Modifier.height(28.dp))
 
-        // Existing weekly workout data, shown as a compact horizontal schedule.
+        // Tap a day to preview it above; the strip itself never navigates.
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Your weekly plan", Modifier.weight(1f), color = TextPrimary, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
             Text("7 days", color = TextSecondary, fontSize = 12.sp)
@@ -245,6 +261,7 @@ fun HomeScreen(
             dayNames.indices.forEach { index ->
                 val day = index + 1
                 val split = workouts.find { it.dayOfWeek == day }?.splitName.orEmpty()
+                val isSelected = day == selectedDay
                 val isToday = day == today
                 val hasWorkout = split.isNotBlank() && !split.startsWith("Rest", ignoreCase = true)
                 val shape = RoundedCornerShape(17.dp)
@@ -252,15 +269,21 @@ fun HomeScreen(
                     Modifier
                         .width(92.dp)
                         .clip(shape)
-                        .background(if (isToday) AccentBrush else CardBrush, shape)
-                        .border(1.dp, if (isToday) NeonLime else Border, shape)
-                        .clickable { onOpenDay(day) }
+                        .background(if (isSelected) AccentBrush else CardBrush, shape)
+                        .border(1.dp, if (isSelected || isToday) NeonLime else Border, shape)
+                        .clickable { selectedDay = day }
                         .padding(horizontal = 10.dp, vertical = 13.dp),
                     horizontalAlignment = Alignment.Start
                 ) {
-                    Text(dayNames[index].take(3).uppercase(), color = if (isToday) MaterialTheme.colorScheme.onPrimary else TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(dayNames[index].take(3).uppercase(), color = if (isSelected) MaterialTheme.colorScheme.onPrimary else TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        if (isToday) {
+                            Spacer(Modifier.width(4.dp))
+                            Box(Modifier.size(4.dp).background(if (isSelected) MaterialTheme.colorScheme.onPrimary else NeonLime, CircleShape))
+                        }
+                    }
                     Spacer(Modifier.height(7.dp))
-                    Text(weekDates[index].toString(), color = if (isToday) MaterialTheme.colorScheme.onPrimary else TextPrimary, fontSize = 23.sp, fontWeight = FontWeight.Black)
+                    Text(weekDates[index].toString(), color = if (isSelected) MaterialTheme.colorScheme.onPrimary else TextPrimary, fontSize = 23.sp, fontWeight = FontWeight.Black)
                     Spacer(Modifier.height(9.dp))
                     Text(
                         when {
@@ -268,9 +291,9 @@ fun HomeScreen(
                             split.startsWith("Rest", ignoreCase = true) -> "Rest"
                             else -> split
                         },
-                        color = if (isToday) MaterialTheme.colorScheme.onPrimary else if (hasWorkout) TextPrimary else TextSecondary,
+                        color = if (isSelected) MaterialTheme.colorScheme.onPrimary else if (hasWorkout) TextPrimary else TextSecondary,
                         fontSize = 11.sp,
-                        fontWeight = if (isToday || hasWorkout) FontWeight.Bold else FontWeight.Normal,
+                        fontWeight = if (isSelected || hasWorkout) FontWeight.Bold else FontWeight.Normal,
                         maxLines = 2,
                         minLines = 2,
                         lineHeight = 13.sp
@@ -279,7 +302,7 @@ fun HomeScreen(
                     Box(
                         Modifier
                             .size(5.dp)
-                            .background(if (hasWorkout || isToday) (if (isToday) MaterialTheme.colorScheme.onPrimary else NeonLime) else Border, CircleShape)
+                            .background(if (hasWorkout || isSelected) (if (isSelected) MaterialTheme.colorScheme.onPrimary else NeonLime) else Border, CircleShape)
                     )
                 }
             }
