@@ -3,6 +3,8 @@ package com.gymday.ui.importplan
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -24,6 +26,7 @@ fun ImportPlanScreen(onBack: () -> Unit, vm: ImportPlanViewModel = hiltViewModel
     val preview by vm.preview.collectAsState()
     val nutritionPreview by vm.nutritionPreview.collectAsState()
     val saved by vm.saved.collectAsState()
+    val error by vm.error.collectAsState()
     val dayNames = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
     Column(Modifier.fillMaxSize().background(Background).padding(18.dp)) {
@@ -33,8 +36,8 @@ fun ImportPlanScreen(onBack: () -> Unit, vm: ImportPlanViewModel = hiltViewModel
         }
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
-            value = text, onValueChange = { text = it },
-            label = { Text("Paste your plan — workouts and nutrition list") },
+            value = text, onValueChange = { text = it; if (error != null) vm.analyze("") },
+            label = { Text("Paste JSON or an older text plan") },
             modifier = Modifier.fillMaxWidth().weight(1f),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary, focusedBorderColor = NeonLime
@@ -49,28 +52,38 @@ fun ImportPlanScreen(onBack: () -> Unit, vm: ImportPlanViewModel = hiltViewModel
             Spacer(Modifier.width(6.dp))
             Text("Parse Plan", fontWeight = FontWeight.Bold)
         }
+        if (error != null) {
+            Spacer(Modifier.height(8.dp))
+            Text(error.orEmpty(), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+        }
 
         if (preview.isNotEmpty() || nutritionPreview.isNotEmpty()) {
             Spacer(Modifier.height(16.dp))
             Text(
-                "PREVIEW — ${preview.size} workout day(s), ${nutritionPreview.size} food item(s)",
+                "PREVIEW — ${preview.size} workout day(s), ${nutritionPreview.size} shopping item(s)",
                 color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(8.dp))
             Column(
-                Modifier
-                    .fillMaxWidth()
-                    .weight(1f, fill = false)
+                Modifier.fillMaxWidth().weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
                     .border(1.dp, Border, RoundedCornerShape(16.dp))
-                    .background(Surface, RoundedCornerShape(16.dp))
-                    .padding(14.dp)
+                    .background(Surface, RoundedCornerShape(16.dp)).padding(14.dp)
             ) {
-                preview.forEach { d ->
+                preview.forEach { day ->
                     Text(
-                        "${dayNames[d.dayOfWeek - 1]}: " +
-                            if (d.exercises.isEmpty()) "Rest" else d.exercises.joinToString { "${it.name} ${it.sets}x${it.reps}" },
+                        "${dayNames[day.dayOfWeek - 1]}: " +
+                            if (day.exercises.isEmpty()) "Rest" else day.exercises.joinToString { ex ->
+                                buildString {
+                                    append(ex.name)
+                                    if (ex.reps != "—") append(" ${ex.sets}x${ex.reps}")
+                                    if (ex.weight.isNotBlank()) append(" • ${ex.weight}")
+                                    if (ex.notes.isNotBlank()) append(" • ${ex.notes.replace("\n", "; ")}")
+                                }
+                            },
                         color = TextPrimary, fontSize = 13.sp
                     )
+                    Spacer(Modifier.height(5.dp))
                 }
                 if (nutritionPreview.isNotEmpty()) {
                     if (preview.isNotEmpty()) Spacer(Modifier.height(10.dp))
