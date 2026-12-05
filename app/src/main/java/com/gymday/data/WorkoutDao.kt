@@ -17,6 +17,9 @@ interface WorkoutDao {
     @Query("SELECT * FROM exercises WHERE dayOfWeek = :day ORDER BY id")
     suspend fun getExercises(day: Int): List<ExerciseEntity>
 
+    @Query("SELECT COUNT(*) FROM workouts")
+    suspend fun workoutCount(): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertWorkout(workout: WorkoutEntity)
 
@@ -28,4 +31,7 @@ interface WorkoutDao {
 
     @Query("DELETE FROM exercises WHERE id = :id")
     suspend fun deleteExercise(id: Long)
+
+    @Query("DELETE FROM exercises WHERE dayOfWeek = :day")
+    suspend fun deleteExercisesForDay(day: Int)
 }
