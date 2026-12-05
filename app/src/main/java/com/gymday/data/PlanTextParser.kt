@@ -20,7 +20,7 @@ object PlanTextParser {
     private val setsRepsRegex = Regex("""(\d+)\s*[xX×]\s*(\d+(?:\s*[-–]\s*\d+)?)""")
     private val dayRegex = Regex("""^(mon|tue|wed|thu|fri|sat|sun)[a-z]*\s*(?:[|:\-–—]\s*(.*))?$""", RegexOption.IGNORE_CASE)
     private val bulletRegex = Regex("""^(?:[-•*–]|\d+[.)])\s+(.*)$""")
-    private val keyRegex = Regex("""^(weight|muscles?|steps?|notes?|image|gif|media|photo|url|link|daily|weekly|kcal|calories|protein)\s*[:=]\s*(.*)$""", RegexOption.IGNORE_CASE)
+    private val keyRegex = Regex("""^(weight|muscles?|steps?|notes?|image|gif|media|photo|url|link|daily|weekly|kcal|calories|protein|category)\s*[:=]\s*(.*)$""", RegexOption.IGNORE_CASE)
     private val intRegex = Regex("""\d+""")
     private val decimalRegex = Regex("""\d+(?:\.\d+)?""")
 
