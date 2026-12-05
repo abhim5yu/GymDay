@@ -45,7 +45,7 @@ fun AccentButton(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val tint = if (enabled) MaterialTextOnAccent else TextSecondary
+        val tint = if (enabled) androidx.compose.material3.MaterialTheme.colorScheme.onPrimary else TextSecondary
         if (icon != null) {
             Icon(icon, null, tint = tint)
             Spacer(Modifier.width(8.dp))

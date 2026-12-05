@@ -1,7 +1,6 @@
 package com.gymday.ui.home
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -24,8 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,250 +56,138 @@ fun HomeScreen(
             date.get(Calendar.DAY_OF_MONTH)
         }
     }
-
     LaunchedEffect(today) { vm.selectDay(today) }
     val workouts by vm.allWorkouts.collectAsState()
     val exercises by vm.exercises.collectAsState()
     val todaySplit = workouts.find { it.dayOfWeek == today }?.splitName.orEmpty()
     val completed = exercises.count { it.isCompleted }
-    val dateLabel = remember {
-        SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date())
-    }
+    val dateLabel = remember { SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date()) }
     val hasTodayWorkout = todaySplit.isNotBlank() && !todaySplit.startsWith("Rest", ignoreCase = true)
+    val progress = if (exercises.isEmpty()) 0f else completed.toFloat() / exercises.size
 
     Column(
-        Modifier
-            .fillMaxSize()
-            .background(Background)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 18.dp)
+        Modifier.fillMaxSize().background(Background).verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        // Brand header
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                Text("Gym", color = TextPrimary, fontWeight = FontWeight.Black, fontSize = 34.sp, letterSpacing = (-1.5).sp)
-                Text("Day", color = NeonLime, fontWeight = FontWeight.Black, fontSize = 34.sp, letterSpacing = (-1.5).sp)
-            }
-            Box(
-                Modifier
-                    .size(46.dp)
-                    .premiumCard(16.dp)
-                    .clickable(onClick = onSettings),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Default.Settings, contentDescription = "Settings", tint = TextPrimary)
-            }
-        }
-        Text("Your plan. Organized.", color = TextSecondary, fontSize = 14.sp)
-        Spacer(Modifier.height(22.dp))
-
-        // Main workflow: import a plan generated in any AI app.
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .premiumCard(22.dp)
-                .clickable(onClick = onImportPlan)
-                .padding(18.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                Modifier
-                    .size(46.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(NeonLime.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Default.UploadFile, contentDescription = null, tint = NeonLime)
-            }
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Import workout plan", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-                Spacer(Modifier.height(3.dp))
-                Text("Paste a plan from ChatGPT, Gemini or any AI", color = TextSecondary, fontSize = 12.sp, lineHeight = 16.sp)
-            }
-            Spacer(Modifier.width(8.dp))
-            Text("Paste", color = NeonLime, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = NeonLime)
-        }
-
-        Spacer(Modifier.height(28.dp))
-
-        // Today's workout comes directly from the saved weekly plan.
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Workout of the Day", color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp)
+                Text("GYMDAY", color = NeonLime, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Text("Your training", color = TextPrimary, fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp)
                 Text(dateLabel, color = TextSecondary, fontSize = 13.sp)
             }
             Box(
-                Modifier
-                    .clip(CircleShape)
-                    .background(SurfaceAlt)
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
-            ) {
+                Modifier.size(46.dp).premiumCard(16.dp).clickable(onClick = onSettings),
+                contentAlignment = Alignment.Center
+            ) { Icon(Icons.Default.Settings, contentDescription = "Settings", tint = TextPrimary) }
+        }
+
+        Column(Modifier.fillMaxWidth().premiumCard(24.dp).clickable { onOpenDay(today) }.padding(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("TODAY'S WORKOUT", Modifier.weight(1f), color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 Text("DAY $today", color = NeonLime, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
-        }
-        Spacer(Modifier.height(12.dp))
-
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .premiumCard(24.dp)
-                .clickable { onOpenDay(today) }
-                .padding(20.dp)
-        ) {
-            Row(verticalAlignment = Alignment.Top) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        if (todaySplit.isBlank()) "No workout saved" else todaySplit,
-                        color = TextPrimary,
-                        fontSize = 27.sp,
-                        lineHeight = 31.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = (-0.7).sp
-                    )
-                    Spacer(Modifier.height(7.dp))
-                    Text(
-                        when {
-                            hasTodayWorkout -> "${exercises.size} exercises"
-                            todaySplit.startsWith("Rest", ignoreCase = true) -> "Recovery day"
-                            else -> "Import a plan to see today's workout"
-                        },
-                        color = TextSecondary,
-                        fontSize = 13.sp
-                    )
-                }
-                Box(
-                    Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(NeonLime.copy(alpha = 0.12f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Default.ChevronRight, contentDescription = "View workout", tint = NeonLime)
-                }
-            }
-
+            Spacer(Modifier.height(14.dp))
+            Text(
+                when {
+                    todaySplit.isBlank() -> "No workout planned"
+                    else -> todaySplit
+                },
+                color = TextPrimary, fontSize = 27.sp, lineHeight = 32.sp,
+                fontWeight = FontWeight.Bold, letterSpacing = (-0.7).sp
+            )
+            Spacer(Modifier.height(5.dp))
+            Text(
+                when {
+                    hasTodayWorkout -> "${exercises.size} exercises · $completed completed"
+                    todaySplit.startsWith("Rest", ignoreCase = true) -> "Recovery day"
+                    else -> "Add a plan to get your week organized"
+                },
+                color = TextSecondary, fontSize = 13.sp
+            )
             if (exercises.isNotEmpty()) {
                 Spacer(Modifier.height(16.dp))
-                exercises.take(3).forEachIndexed { index, exercise ->
-                    Row(
-                        Modifier.fillMaxWidth().padding(vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            Modifier.size(6.dp).background(NeonLime, CircleShape)
-                        )
+                Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(SurfaceAlt)) {
+                    Box(Modifier.fillMaxWidth(progress).fillMaxHeight().clip(CircleShape).background(NeonLime))
+                }
+                Spacer(Modifier.height(12.dp))
+                exercises.take(3).forEach { exercise ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(7.dp).clip(CircleShape).background(if (exercise.isCompleted) NeonLime else Border))
                         Spacer(Modifier.width(10.dp))
-                        Text(
-                            exercise.name,
-                            Modifier.weight(1f),
-                            color = TextPrimary,
-                            fontSize = 13.sp,
-                            maxLines = 1
-                        )
-                        Text(
-                            "${exercise.sets} × ${exercise.reps}",
-                            color = TextSecondary,
-                            fontSize = 12.sp
-                        )
+                        Text(exercise.name, Modifier.weight(1f), color = TextPrimary, fontSize = 13.sp, maxLines = 1)
+                        Text("${exercise.sets} × ${exercise.reps}", color = TextSecondary, fontSize = 12.sp)
                     }
                 }
                 if (exercises.size > 3) {
-                    Text("+ ${exercises.size - 3} more exercises", color = NeonLime, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("+ ${exercises.size - 3} more", color = NeonLime, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    "$completed of ${exercises.size} completed  ·  View workout",
-                    color = TextSecondary,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
-                )
             } else {
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(16.dp))
                 Text(
-                    if (todaySplit.startsWith("Rest", ignoreCase = true)) "Take it easy. Your plan has scheduled recovery today."
-                    else "Your saved plan will appear here, organized by day.",
-                    color = TextSecondary,
-                    fontSize = 13.sp,
-                    lineHeight = 19.sp
+                    if (todaySplit.startsWith("Rest", ignoreCase = true)) "Take it easy. Recovery is part of the plan."
+                    else "Your saved exercises will appear here.",
+                    color = TextSecondary, fontSize = 13.sp, lineHeight = 19.sp
                 )
-                if (!hasTodayWorkout) {
-                    Spacer(Modifier.height(14.dp))
-                    Text("Import a plan  →", color = NeonLime, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Open workout", Modifier.weight(1f), color = NeonLime, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Icon(Icons.Default.ChevronRight, null, tint = NeonLime)
             }
         }
 
-        Spacer(Modifier.height(28.dp))
-
-        // Existing weekly workout data, shown as a compact horizontal schedule.
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Your weekly plan", Modifier.weight(1f), color = TextPrimary, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Your week", Modifier.weight(1f), color = TextPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
             Text("7 days", color = TextSecondary, fontSize = 12.sp)
         }
-        Spacer(Modifier.height(12.dp))
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(9.dp)
-        ) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             dayNames.indices.forEach { index ->
                 val day = index + 1
                 val split = workouts.find { it.dayOfWeek == day }?.splitName.orEmpty()
                 val isToday = day == today
                 val hasWorkout = split.isNotBlank() && !split.startsWith("Rest", ignoreCase = true)
-                val shape = RoundedCornerShape(17.dp)
                 Column(
-                    Modifier
-                        .width(92.dp)
-                        .clip(shape)
-                        .background(if (isToday) AccentBrush else CardBrush, shape)
-                        .border(1.dp, if (isToday) NeonLime else Border, shape)
-                        .clickable { onOpenDay(day) }
-                        .padding(horizontal = 10.dp, vertical = 13.dp),
-                    horizontalAlignment = Alignment.Start
+                    Modifier.width(88.dp).premiumCard(18.dp)
+                        .then(if (isToday) Modifier.background(NeonLime.copy(alpha = 0.09f), RoundedCornerShape(18.dp)) else Modifier)
+                        .clickable { onOpenDay(day) }.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-                    Text(dayNames[index].take(3).uppercase(), color = if (isToday) Color.Black else TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(7.dp))
-                    Text(weekDates[index].toString(), color = if (isToday) Color.Black else TextPrimary, fontSize = 23.sp, fontWeight = FontWeight.Black)
-                    Spacer(Modifier.height(9.dp))
+                    Text(dayNames[index].take(3).uppercase(), color = if (isToday) NeonLime else TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(weekDates[index].toString(), color = TextPrimary, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                     Text(
                         when {
                             split.isBlank() -> "Not set"
                             split.startsWith("Rest", ignoreCase = true) -> "Rest"
                             else -> split
                         },
-                        color = if (isToday) Color.Black else if (hasWorkout) TextPrimary else TextSecondary,
-                        fontSize = 11.sp,
-                        fontWeight = if (isToday || hasWorkout) FontWeight.Bold else FontWeight.Normal,
-                        maxLines = 2,
-                        minLines = 2,
-                        lineHeight = 13.sp
+                        color = if (hasWorkout) TextPrimary else TextSecondary,
+                        fontSize = 11.sp, fontWeight = if (hasWorkout) FontWeight.SemiBold else FontWeight.Normal,
+                        maxLines = 2, minLines = 2, lineHeight = 14.sp
                     )
-                    Spacer(Modifier.height(8.dp))
-                    Box(
-                        Modifier
-                            .size(5.dp)
-                            .background(if (hasWorkout || isToday) (if (isToday) Color.Black else NeonLime) else Border, CircleShape)
-                    )
+                    Box(Modifier.size(6.dp).clip(CircleShape).background(if (hasWorkout) NeonLime else Border))
                 }
             }
         }
 
-        Spacer(Modifier.height(18.dp))
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .premiumCard(18.dp)
-                .clickable(onClick = onNutrition)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(Icons.Default.ShoppingCart, contentDescription = null, tint = NeonLime)
-            Spacer(Modifier.width(12.dp))
-            Text("Nutrition & shopping list", Modifier.weight(1f), color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = TextSecondary)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                Modifier.weight(1f).premiumCard(20.dp).clickable(onClick = onImportPlan).padding(15.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(Icons.Default.UploadFile, null, tint = NeonLime)
+                Text("Import plan", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text("Paste an AI-generated workout", color = TextSecondary, fontSize = 11.sp, lineHeight = 15.sp)
+            }
+            Column(
+                Modifier.weight(1f).premiumCard(20.dp).clickable(onClick = onNutrition).padding(15.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(Icons.Default.ShoppingCart, null, tint = NeonLime)
+                Text("Nutrition", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text("Food and shopping list", color = TextSecondary, fontSize = 11.sp, lineHeight = 15.sp)
+            }
         }
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(8.dp))
     }
 }
