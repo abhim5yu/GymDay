@@ -63,25 +63,46 @@ fun NutritionScreen(onBack: () -> Unit, vm: NutritionViewModel = hiltViewModel()
 
     val visibleItems = items.filter { selectedCategory == "All" || (it.basis.ifBlank { "Other" } == selectedCategory) }
 
-    Column(Modifier.fillMaxSize().background(Background).padding(18.dp)) {
+    Column(Modifier.fillMaxSize().background(Background).padding(horizontal = 20.dp, vertical = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Back", tint = TextPrimary) }
-            Text("Nutrition", fontWeight = FontWeight.Black, fontSize = 24.sp, color = TextPrimary)
+            Column {
+                Text("DAILY TRACKING", color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                Text("Nutrition", fontWeight = FontWeight.Bold, fontSize = 25.sp, color = TextPrimary)
+            }
         }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
             item {
-                Column(Modifier.fillMaxWidth().premiumCard(22.dp).padding(18.dp)) {
-                    SectionLabel("Daily total")
-                    Spacer(Modifier.height(6.dp))
-                    Text("Protein: ${"%.0f".format(totalProtein)} g  (target ${DailyTargets.PROTEIN_MIN_G}-${DailyTargets.PROTEIN_MAX_G} g)", color = NeonLime, fontWeight = FontWeight.Bold)
-                    Text("Calories: ~${totalCalories} kcal  (target ${DailyTargets.CALORIE_MIN}-${DailyTargets.CALORIE_MAX} kcal)", color = TextPrimary, fontSize = 13.sp)
-                    Text("Totals of the foods you add below.", color = TextSecondary, fontSize = 11.sp)
+                Column(Modifier.fillMaxWidth().premiumCard(20.dp).padding(18.dp)) {
+                    SectionLabel("Daily intake")
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(Modifier.weight(1f).background(SurfaceAlt, RoundedCornerShape(14.dp)).padding(13.dp)) {
+                            Text("PROTEIN", color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                            Spacer(Modifier.height(5.dp))
+                            Text("${"%.0f".format(totalProtein)} g", color = NeonLime, fontWeight = FontWeight.Bold, fontSize = 23.sp)
+                            Text("Target ${DailyTargets.PROTEIN_MIN_G}–${DailyTargets.PROTEIN_MAX_G} g", color = TextSecondary, fontSize = 10.sp)
+                        }
+                        Column(Modifier.weight(1f).background(SurfaceAlt, RoundedCornerShape(14.dp)).padding(13.dp)) {
+                            Text("CALORIES", color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                            Spacer(Modifier.height(5.dp))
+                            Text("${totalCalories} kcal", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 23.sp)
+                            Text("Target ${DailyTargets.CALORIE_MIN}–${DailyTargets.CALORIE_MAX} kcal", color = TextSecondary, fontSize = 10.sp)
+                        }
+                    }
+                    Spacer(Modifier.height(9.dp))
+                    Text("Totals are calculated from your saved food list.", color = TextSecondary, fontSize = 11.sp)
                 }
             }
             item {
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SectionLabel("Food & shopping list", Modifier.weight(1f))
-                    OutlinedButton(onClick = { showAdd = true }) { Icon(Icons.Default.Add, null); Text(" Add") }
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Food list", color = TextPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                        Text("${items.size} saved items", color = TextSecondary, fontSize = 12.sp)
+                    }
+                    FilledTonalButton(onClick = { showAdd = true }, colors = ButtonDefaults.filledTonalButtonColors(containerColor = NeonLime, contentColor = MaterialTheme.colorScheme.onPrimary)) {
+                        Icon(Icons.Default.Add, null); Spacer(Modifier.width(5.dp)); Text("Add food")
+                    }
                 }
             }
             item {
@@ -108,17 +129,17 @@ fun NutritionScreen(onBack: () -> Unit, vm: NutritionViewModel = hiltViewModel()
                 )
             }
             item {
-                Column(Modifier.fillMaxWidth().premiumCard(18.dp).padding(14.dp)) {
-                    Text("RECIPE BUILDER", color = NeonLime, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(4.dp))
-                    Text("Select foods above to use them as recipe ingredients.", color = TextSecondary, fontSize = 12.sp)
-                    Spacer(Modifier.height(8.dp))
-                    Button(
+                Column(Modifier.fillMaxWidth().premiumCard(18.dp).padding(16.dp)) {
+                    SectionLabel("Recipe builder")
+                    Spacer(Modifier.height(5.dp))
+                    Text("Choose foods above to save a reusable recipe.", color = TextSecondary, fontSize = 12.sp)
+                    Spacer(Modifier.height(10.dp))
+                    AccentButton(
+                        text = "Create recipe · ${selectedIds.size} selected",
                         onClick = { showRecipeDialog = true },
-                        enabled = selectedIds.isNotEmpty(),
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = NeonLime, contentColor = Color.Black, disabledContainerColor = SurfaceAlt, disabledContentColor = TextSecondary)
-                    ) { Text("Create recipe · ${selectedIds.size} ingredient(s)") }
+                        enabled = selectedIds.isNotEmpty()
+                    )
                 }
             }
             if (recipes.isNotEmpty()) {
@@ -176,23 +197,25 @@ private fun NutritionRow(
 ) {
     Row(Modifier.fillMaxWidth().premiumCard(18.dp).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Checkbox(checked = item.isPurchased, onCheckedChange = { onToggle() }, colors = CheckboxDefaults.colors(checkedColor = NeonLime, checkmarkColor = Color.Black))
+            Checkbox(checked = item.isPurchased, onCheckedChange = { onToggle() }, colors = CheckboxDefaults.colors(checkedColor = NeonLime, checkmarkColor = MaterialTheme.colorScheme.onPrimary))
+            Text("Bought", color = TextSecondary, fontSize = 9.sp)
+            Checkbox(checked = recipeSelected, onCheckedChange = { onSelectRecipe() }, colors = CheckboxDefaults.colors(checkedColor = NeonLime, checkmarkColor = MaterialTheme.colorScheme.onPrimary))
             Text("Recipe", color = TextSecondary, fontSize = 9.sp)
-            Checkbox(checked = recipeSelected, onCheckedChange = { onSelectRecipe() }, colors = CheckboxDefaults.colors(checkedColor = NeonLime, checkmarkColor = Color.Black))
         }
+        Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
-            Text(item.name, fontWeight = FontWeight.Bold, color = TextPrimary)
-            Text(item.basis.ifBlank { "Other" }, color = NeonLime, fontSize = 10.sp)
-            val buy = if (item.weeklyAmountLabel.isBlank()) "" else "Buy ${item.weeklyAmountLabel}"
-            val daily = if (item.dailyAmountLabel.isBlank()) "" else "${item.dailyAmountLabel}/day"
-            Text(listOf(buy, daily).filter { it.isNotEmpty() }.joinToString("  •  "), color = TextSecondary, fontSize = 12.sp)
+            Text(item.name, fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 14.sp)
+            Text(item.basis.ifBlank { "Other" }, color = NeonLime, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+            val buy = if (item.weeklyAmountLabel.isBlank()) "" else "Weekly: ${item.weeklyAmountLabel}"
+            val daily = if (item.dailyAmountLabel.isBlank()) "" else "Daily: ${item.dailyAmountLabel}"
+            Text(listOf(buy, daily).filter { it.isNotEmpty() }.joinToString("  ·  "), color = TextSecondary, fontSize = 11.sp)
         }
         Column(horizontalAlignment = Alignment.End) {
             Text("${item.dailyCalories} kcal", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            Text("${"%.1f".format(item.dailyProteinG)} g protein", color = TextSecondary, fontSize = 11.sp)
+            Text("${"%.1f".format(item.dailyProteinG)} g protein", color = TextSecondary, fontSize = 10.sp)
             Row {
-                IconButton(onClick = onEdit, modifier = Modifier.size(34.dp)) { Icon(Icons.Default.Edit, "Edit", tint = TextSecondary, modifier = Modifier.size(18.dp)) }
-                IconButton(onClick = onDelete, modifier = Modifier.size(34.dp)) { Icon(Icons.Default.DeleteOutline, "Delete", tint = TextSecondary, modifier = Modifier.size(18.dp)) }
+                IconButton(onClick = onEdit, modifier = Modifier.size(32.dp)) { Icon(Icons.Default.Edit, "Edit", tint = TextSecondary, modifier = Modifier.size(17.dp)) }
+                IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) { Icon(Icons.Default.DeleteOutline, "Delete", tint = TextSecondary, modifier = Modifier.size(17.dp)) }
             }
         }
     }
