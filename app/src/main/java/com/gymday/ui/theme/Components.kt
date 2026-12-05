@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,11 +23,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Flat tonal card with a subtle outline. */
+/** Tonal card surface used throughout the app. */
 @Composable
-fun Modifier.premiumCard(radius: Dp = 22.dp): Modifier {
+fun Modifier.premiumCard(radius: Dp = 24.dp): Modifier {
     val shape = RoundedCornerShape(radius)
-    return this.clip(shape).background(Surface, shape).border(1.dp, Border, shape)
+    return this.clip(shape)
+        .background(Surface, shape)
+        .border(1.dp, Border, shape)
 }
 
 @Composable
@@ -37,30 +40,32 @@ fun AccentButton(
     icon: ImageVector? = null,
     enabled: Boolean = true
 ) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(20.dp)
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier = modifier.height(52.dp).clip(shape)
-            .background(if (enabled) NeonLime else SurfaceAlt, shape)
+            .background(if (enabled) colors.primary else SurfaceAlt, shape)
             .clickable(enabled = enabled, onClick = onClick),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val tint = if (enabled) MaterialTextOnAccent else TextSecondary
         if (icon != null) {
-            Icon(icon, null, tint = tint)
+            Icon(icon, null, tint = if (enabled) colors.onPrimary else TextSecondary)
             Spacer(Modifier.width(8.dp))
         }
-        Text(text, color = tint, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        Text(
+            text,
+            color = if (enabled) colors.onPrimary else TextSecondary,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 15.sp
+        )
     }
 }
-
-private val MaterialTextOnAccent: Color @Composable get() =
-    if (androidx.compose.foundation.isSystemInDarkTheme()) Color(0xFF171B10) else Color.White
 
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text.uppercase(), modifier, color = TextSecondary,
-        fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.sp
+        fontWeight = FontWeight.SemiBold, fontSize = 11.sp, letterSpacing = 0.7.sp
     )
 }
