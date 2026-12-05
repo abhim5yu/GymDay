@@ -1,7 +1,10 @@
 package com.gymday.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -19,8 +22,10 @@ import com.gymday.ui.workout.WorkoutScreen
 fun GymDayRoot() {
     val nav = rememberNavController()
     val activity = LocalContext.current
+    val preferences = remember { activity.getSharedPreferences("gymday_appearance", android.content.Context.MODE_PRIVATE) }
+    var themeMode by remember { mutableStateOf(preferences.getString("theme_mode", "system") ?: "system") }
     val startDay = remember { activity.getIntentDay() }
-    GymDayTheme {
+    GymDayTheme(themeMode) {
         NavHost(navController = nav, startDestination = if (startDay != null) "workout/$startDay" else "home") {
             composable("home") {
                 HomeScreen(
@@ -35,7 +40,16 @@ fun GymDayRoot() {
             }
             composable("nutrition") { NutritionScreen(onBack = { nav.popBackStack() }) }
             composable("import") { ImportPlanScreen(onBack = { nav.popBackStack() }) }
-            composable("settings") { SettingsScreen(onBack = { nav.popBackStack() }) }
+            composable("settings") {
+                SettingsScreen(
+                    onBack = { nav.popBackStack() },
+                    themeMode = themeMode,
+                    onThemeChange = {
+                        themeMode = it
+                        preferences.edit().putString("theme_mode", it).apply()
+                    }
+                )
+            }
         }
     }
 }
