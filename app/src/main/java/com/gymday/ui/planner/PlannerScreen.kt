@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -43,6 +44,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
@@ -95,6 +98,11 @@ fun PlannerScreen(
     val clipboard = LocalClipboardManager.current
     val message by vm.message.collectAsState()
     val context = LocalContext.current
+
+    // Workout library: scroll state shared with drag-and-drop (auto-scroll) + collapsed cards.
+    val libraryScroll = rememberScrollState()
+    val reorderHost = remember(libraryScroll) { ReorderScrollHost(libraryScroll) }
+    val collapsedWorkouts = remember { mutableStateMapOf<Long, Boolean>() }
 
     val selectedWorkouts = workouts.filter { it.id in scheduledIds }
     val selectedExerciseFlows = remember(selectedWorkouts.map { it.id }) { selectedWorkouts.map { vm.exercises(it.id) } }
@@ -210,17 +218,37 @@ fun PlannerScreen(
                     if (workouts.isEmpty()) {
                         EmptyPlannerCard("No workouts yet", "Create a workout category, then add exercises and choose its training days.")
                     } else {
-                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            workouts.forEachIndexed { index, workout ->
-                                WorkoutLibraryCard(
-                                    workout = workout, vm = vm,
-                                    canMoveUp = index > 0, canMoveDown = index < workouts.lastIndex,
-                                    onMoveUp = { vm.moveWorkout(workout.id, -1) },
-                                    onMoveDown = { vm.moveWorkout(workout.id, 1) },
-                                    onEdit = { editingWorkout = workout; showWorkoutDialog = true }
-                                )
+                        CompositionLocalProvider(LocalReorderScroll provides reorderHost) {
+                            Column(
+                                Modifier.weight(1f)
+                                    .onGloballyPositioned { c ->
+                                        val top = c.positionInWindow().y
+                                        reorderHost.viewTop = top
+                                        reorderHost.viewBottom = top + c.size.height
+                                    }
+                                    .verticalScroll(libraryScroll)
+                                    .padding(horizontal = 18.dp)
+                            ) {
+                                // Long-press the header to drag a workout; tap the header to collapse/expand.
+                                ReorderableColumn(
+                                    items = workouts,
+                                    itemKey = { it.id },
+                                    onReorder = { vm.reorderWorkouts(it.map { w -> w.id }) },
+                                    spacing = 10.dp,
+                                    grabHeight = 64.dp,
+                                    endExclusion = 62.dp,
+                                    placeholderRadius = 22.dp,
+                                    onTap = { w -> collapsedWorkouts[w.id] = !(collapsedWorkouts[w.id] ?: false) }
+                                ) { workout, isDragging ->
+                                    WorkoutLibraryCard(
+                                        workout = workout, vm = vm,
+                                        expanded = collapsedWorkouts[workout.id] != true,
+                                        isDragging = isDragging,
+                                        onEdit = { editingWorkout = workout; showWorkoutDialog = true }
+                                    )
+                                }
+                                Spacer(Modifier.height(16.dp))
                             }
-                            Spacer(Modifier.height(16.dp))
                         }
                     }
                 }
@@ -335,13 +363,10 @@ private fun HomeWorkoutBlock(workout: PlannerWorkoutEntity, mode: String, vm: Pl
 private fun WorkoutLibraryCard(
     workout: PlannerWorkoutEntity,
     vm: PlannerViewModel,
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
-    onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit,
+    expanded: Boolean,
+    isDragging: Boolean,
     onEdit: () -> Unit
 ) {
-    var expanded by remember { mutableStateOf(true) }
     var pendingDeleteExercise by remember { mutableStateOf<PlannerExerciseEntity?>(null) }
     var editingExercise by remember { mutableStateOf<PlannerExerciseEntity?>(null) }
     var showExerciseDialog by remember { mutableStateOf(false) }
@@ -353,7 +378,13 @@ private fun WorkoutLibraryCard(
     var mediaPath by remember { mutableStateOf<String?>(null) }
     val exercises by vm.exercises(workout.id).collectAsState(initial = emptyList())
 
-    Column(Modifier.fillMaxWidth().premiumCard(22.dp).padding(14.dp)) {
+    Column(
+        Modifier.fillMaxWidth()
+            .premiumCard(22.dp)
+            .then(if (isDragging) Modifier.border(1.5.dp, NeonLime, RoundedCornerShape(22.dp)) else Modifier)
+            .padding(14.dp)
+    ) {
+        // Header: tap = collapse/expand, long-press = drag the whole workout (handled by the parent list).
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(44.dp).clip(RoundedCornerShape(15.dp)).background(Lavender.copy(alpha = .18f)), contentAlignment = Alignment.Center) {
                 Text(workout.name.take(1).uppercase(), color = Lavender, fontWeight = FontWeight.Black, fontSize = 20.sp)
@@ -363,9 +394,6 @@ private fun WorkoutLibraryCard(
                 Text(workout.name, color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Text("${exercises.size} exercises", color = TextSecondary, fontSize = 12.sp)
             }
-            IconButton(onClick = onMoveUp, enabled = canMoveUp) { Text("↑", color = TextSecondary) }
-            IconButton(onClick = onMoveDown, enabled = canMoveDown) { Text("↓", color = TextSecondary) }
-            IconButton(onClick = { expanded = !expanded }) { Text(if (expanded) "⌃" else "⌄", color = TextSecondary, fontSize = 20.sp) }
             IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, "Edit workout", tint = TextSecondary) }
         }
         if (expanded) {
@@ -381,8 +409,23 @@ private fun WorkoutLibraryCard(
                 }
             }
             HorizontalDivider(color = Border, modifier = Modifier.padding(vertical = 8.dp))
-            exercises.forEachIndexed { index, item ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Long-press an exercise (thumbnail/name area) to drag it; Edit/Delete stay independent.
+            ReorderableColumn(
+                items = exercises,
+                itemKey = { it.id },
+                onReorder = { vm.reorderExercises(workout.id, it.map { e -> e.id }) },
+                endExclusion = 96.dp
+            ) { item, dragging ->
+                Row(
+                    Modifier.fillMaxWidth()
+                        .then(
+                            if (dragging) Modifier.clip(RoundedCornerShape(16.dp)).background(SurfaceAlt)
+                                .border(1.5.dp, NeonLime, RoundedCornerShape(16.dp))
+                            else Modifier
+                        )
+                        .padding(vertical = 4.dp, horizontal = if (dragging) 6.dp else 0.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     if (item.mediaPath != null) AsyncImage(File(item.mediaPath), item.name, Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
                     else Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(SurfaceAlt), contentAlignment = Alignment.Center) { Icon(Icons.Default.FitnessCenter, null, tint = TextSecondary) }
                     Spacer(Modifier.width(9.dp))
@@ -390,8 +433,6 @@ private fun WorkoutLibraryCard(
                         Text(item.name, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                         Text("${item.sets} × ${item.reps} · ${item.weightKg} kg", color = TextSecondary, fontSize = 11.sp)
                     }
-                    IconButton(onClick = { vm.moveExercise(workout.id, item.id, -1) }, enabled = index > 0) { Text("↑", color = TextSecondary) }
-                    IconButton(onClick = { vm.moveExercise(workout.id, item.id, 1) }, enabled = index < exercises.lastIndex) { Text("↓", color = TextSecondary) }
                     IconButton(onClick = {
                         editingExercise = item
                         exerciseName = item.name; sets = item.sets.toString(); reps = item.reps.toString(); kg = item.weightKg.toString(); mediaPath = item.mediaPath
