@@ -58,12 +58,48 @@ object PlanTextParser {
         val days = mutableListOf<ParsedDay>()
         val workouts = root.optJSONArray("workouts") ?: JSONArray()
         for (i in 0 until workouts.length()) {
-            val day = workouts.optJSONObject(i) ?: continue
-            val dayName = day.optString("day").trim().lowercase()
+            val entry = workouts.optJSONObject(i) ?: continue
+
+            // Alternate schema: one workout (identified by "name") repeated across several
+            // "days", with a flat "exercises" list (sets/reps/weight only — no activity "type",
+            // no nested weight object). This is the shape produced by the reference HTML
+            // prototype's own AI-import prompt, which differs from this app's PlanPrompt format
+            // (one entry per single "day" + an "activities" list). Detect it by the presence of
+            // a "days" array (the original schema only ever has a single "day" string) and handle
+            // it by fanning the same exercise list out across each listed day.
+            val altDays = entry.optJSONArray("days")
+            if (altDays != null && entry.has("exercises")) {
+                val splitName = entry.optString("name").trim().ifBlank { "Workout" }
+                val exercisesJson = entry.optJSONArray("exercises") ?: JSONArray()
+                val exercises = mutableListOf<ParsedExercise>()
+                for (j in 0 until exercisesJson.length()) {
+                    val ex = exercisesJson.optJSONObject(j) ?: continue
+                    val name = ex.optString("name").trim()
+                    if (name.isBlank()) continue
+                    val sets = ex.optInt("sets", 1).coerceAtLeast(1)
+                    val repsValue = ex.opt("reps")
+                    val reps = if (repsValue == null || repsValue == JSONObject.NULL) "—" else repsValue.toString()
+                    val weightRaw = ex.opt("weight")
+                    val weight = when {
+                        weightRaw == null || weightRaw == JSONObject.NULL -> ""
+                        weightRaw.toString() in setOf("0", "0.0") -> ""
+                        else -> "${weightRaw} kg"
+                    }
+                    exercises += ParsedExercise(name = name, sets = sets, reps = reps, weight = weight)
+                }
+                for (k in 0 until altDays.length()) {
+                    val dName = altDays.optString(k).trim().lowercase()
+                    val dIndex = dayPrefixes.indexOfFirst { dName.startsWith(it) }
+                    if (dIndex >= 0) days += ParsedDay(dIndex + 1, exercises, splitName)
+                }
+                continue
+            }
+
+            val dayName = entry.optString("day").trim().lowercase()
             val dayIndex = dayPrefixes.indexOfFirst { dayName.startsWith(it) }
             if (dayIndex < 0) continue
             val exercises = mutableListOf<ParsedExercise>()
-            val activities = day.optJSONArray("activities") ?: JSONArray()
+            val activities = entry.optJSONArray("activities") ?: JSONArray()
             for (j in 0 until activities.length()) {
                 val activity = activities.optJSONObject(j) ?: continue
                 val name = activity.optString("name").trim()
@@ -100,7 +136,7 @@ object PlanTextParser {
                     mediaUrl = activity.optString("media_url").takeIf { it.startsWith("http") }
                 )
             }
-            days += ParsedDay(dayIndex + 1, exercises, day.optString("focus").ifBlank { if (exercises.isEmpty()) "Rest" else "Workout" })
+            days += ParsedDay(dayIndex + 1, exercises, entry.optString("focus").ifBlank { if (exercises.isEmpty()) "Rest" else "Workout" })
         }
 
         val foods = mutableListOf<ParsedFood>()
