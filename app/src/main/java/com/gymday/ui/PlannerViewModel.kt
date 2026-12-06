@@ -8,6 +8,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import org.json.JSONArray
 import javax.inject.Inject
 
 @HiltViewModel
@@ -32,12 +33,17 @@ class PlannerViewModel @Inject constructor(private val repository: PlannerReposi
     suspend fun importMedia(uri: Uri) = repository.importMedia(uri)
 
     fun parsePlan(raw: String): List<ParsedPlannerWorkout> {
-        val cleaned = raw.trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
-        val start = cleaned.indexOf('{')
-        val end = cleaned.lastIndexOf('}')
-        require(start >= 0 && end > start) { "No JSON object found." }
-        val root = JSONObject(cleaned.substring(start, end + 1))
-        val workouts = root.optJSONArray("workouts") ?: error("Missing a workouts array.")
+        val cleaned = raw.trim()
+            .replace(Regex("^\\x60\\x60\\x60(?:json)?\\s*", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("\\s*\\x60\\x60\\x60$"), "").trim()
+        val startObject = cleaned.indexOf('{')
+        val startArray = cleaned.indexOf('[')
+        val start = listOf(startObject, startArray).filter { it >= 0 }.minOrNull() ?: -1
+        val end = maxOf(cleaned.lastIndexOf('}'), cleaned.lastIndexOf(']'))
+        require(start >= 0 && end > start) { "No JSON object or array found." }
+        val json = cleaned.substring(start, end + 1)
+        val workouts = if (json.startsWith("[")) JSONArray(json) else
+            (JSONObject(json).optJSONArray("workouts") ?: error("Missing a workouts array."))
         require(workouts.length() > 0) { "The workouts list is empty." }
         val dayNames = listOf("sun", "mon", "tue", "wed", "thu", "fri", "sat")
         return (0 until workouts.length()).map { index ->

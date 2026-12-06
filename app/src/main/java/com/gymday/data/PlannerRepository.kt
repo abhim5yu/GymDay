@@ -23,7 +23,8 @@ class PlannerRepository @Inject constructor(
 
     suspend fun renameWorkout(id: Long, name: String) {
         require(name.isNotBlank()) { "Workout name is required" }
-        dao.updateWorkout(PlannerWorkoutEntity(id, name.trim()))
+        val current = dao.getWorkout(id) ?: return
+        dao.updateWorkout(current.copy(name = name.trim()))
     }
 
     suspend fun deleteWorkout(id: Long) = dao.deleteWorkout(id)
@@ -75,7 +76,8 @@ class PlannerRepository @Inject constructor(
     suspend fun importPlan(parsed: List<ParsedPlannerWorkout>, replace: Boolean) {
         if (replace) dao.clearWorkouts()
         parsed.forEach { plan ->
-            val id = addWorkout(plan.name)
+            val id = if (replace) addWorkout(plan.name)
+                else dao.findWorkoutByName(plan.name)?.id ?: addWorkout(plan.name)
             plan.exercises.forEach { exercise ->
                 addExercise(id, exercise.name, exercise.sets, exercise.reps, exercise.weightKg, null)
             }

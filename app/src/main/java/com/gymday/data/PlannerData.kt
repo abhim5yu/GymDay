@@ -62,6 +62,12 @@ interface PlannerDao {
     @Insert
     suspend fun insertWorkout(workout: PlannerWorkoutEntity): Long
 
+    @Query("SELECT * FROM planner_workouts WHERE id = :id LIMIT 1")
+    suspend fun getWorkout(id: Long): PlannerWorkoutEntity?
+
+    @Query("SELECT * FROM planner_workouts WHERE lower(name) = lower(:name) LIMIT 1")
+    suspend fun findWorkoutByName(name: String): PlannerWorkoutEntity?
+
     @Update
     suspend fun updateWorkout(workout: PlannerWorkoutEntity)
 
