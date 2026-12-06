@@ -91,6 +91,7 @@ fun PlannerScreen(
     var aiJson by remember { mutableStateOf("") }
     var aiPromptExpanded by remember { mutableStateOf(false) }
     var parsedCount by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var aiError by remember { mutableStateOf<String?>(null) }
     var pendingImport by remember { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
     val message by vm.message.collectAsState()
@@ -246,15 +247,19 @@ fun PlannerScreen(
                         Text(if (aiPromptExpanded) "Hide prompt preview" else "Show prompt preview")
                     }
                     if (aiPromptExpanded) SelectionContainerText(aiPrompt(aiRequest))
-                    OutlinedTextField(aiJson, { aiJson = it; parsedCount = null }, label = { Text("Paste AI JSON") }, modifier = Modifier.fillMaxWidth(), minLines = 8)
+                    OutlinedTextField(aiJson, { aiJson = it; parsedCount = null; aiError = null }, label = { Text("Paste AI JSON") }, modifier = Modifier.fillMaxWidth(), minLines = 8)
                     Button(onClick = {
                         runCatching { vm.parsePlan(aiJson) }
-                            .onSuccess { parsedCount = it.size to it.sumOf { p -> p.exercises.size } }
-                            .onFailure { parsedCount = null }
+                            .onSuccess { parsedCount = it.size to it.sumOf { p -> p.exercises.size }; aiError = null }
+                            .onFailure { parsedCount = null; aiError = it.message ?: "Invalid workout JSON." }
                     }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.AutoAwesome, null); Spacer(Modifier.width(8.dp)); Text("Validate plan") }
+                    aiError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
                     parsedCount?.let { (w, e) ->
                         Text("Ready to import: $w workouts · $e exercises", color = Mint, fontWeight = FontWeight.SemiBold)
-                        Button(onClick = { pendingImport = true }, modifier = Modifier.fillMaxWidth()) { Text("Import workouts") }
+                        Button(onClick = {
+                            if (workouts.isEmpty()) { vm.importPlan(aiJson, false); tab = "workouts" }
+                            else pendingImport = true
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Import workouts") }
                     }
                     message?.let { Text(it, color = TextSecondary, fontSize = 12.sp) }
                     Spacer(Modifier.height(20.dp))
@@ -471,6 +476,7 @@ private fun ExerciseEditorDialog(
     var kg by remember(initial) { mutableStateOf(initial?.weightKg?.toString() ?: "0") }
     var media by remember(initial) { mutableStateOf(initial?.mediaPath) }
     var fullscreen by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
     var pasteMessage by remember { mutableStateOf<String?>(null) }
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
@@ -516,10 +522,19 @@ private fun ExerciseEditorDialog(
             if (name.isNotBlank()) onSave(name.trim(), sets.toIntOrNull()?.coerceAtLeast(1) ?: 3, reps.toIntOrNull()?.coerceAtLeast(1) ?: 10, kg.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0, media)
         }, enabled = name.isNotBlank()) { Text("Save") } },
         dismissButton = { Row {
-            if (onDelete != null) TextButton(onClick = onDelete) { Text("Delete", color = DangerRed) }
+            if (onDelete != null) TextButton(onClick = { confirmDelete = true }) { Text("Delete", color = DangerRed) }
             TextButton(onClick = onDismiss) { Text("Cancel") }
         } }
     )
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Delete exercise?") },
+            text = { Text("This exercise will be removed from this workout.") },
+            confirmButton = { TextButton(onClick = { confirmDelete = false; onDelete?.invoke() }) { Text("Delete", color = DangerRed) } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } }
+        )
+    }
     if (fullscreen && media != null) MediaFullscreenDialog(media!!) { fullscreen = false }
 }
 
