@@ -2,7 +2,6 @@ package com.gymday.ui.planner
 
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.ClipboardManager
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
