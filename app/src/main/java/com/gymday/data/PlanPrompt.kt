@@ -1,10 +1,27 @@
 package com.gymday.data
 
-/** Prompt copied into any AI; its JSON reply can be pasted directly into GymDay. */
+/**
+ * Prompt copied into any AI. Pass the user's onboarding [UserProfile] to [build] so the plan
+ * is personalised; the reply's raw JSON can be pasted directly into GymDay.
+ */
 object PlanPrompt {
-    const val TEXT = """Create a complete personalized fitness and nutrition plan from my requirements.
+    /** Prompt without a profile (kept for existing callers). */
+    val TEXT: String get() = build(null)
 
-Return ONLY valid JSON. No Markdown fences, comments, trailing commas or explanations.
+    fun build(profile: UserProfile?): String {
+        val about = if (profile == null) "" else """My profile (use these exact values, do not ask me for them again):
+- Age: ${profile.age} years
+- Height: ${profile.height} ${profile.heightUnit}
+- Weight: ${"%.1f".format(profile.weight)} ${profile.weightUnit}
+
+"""
+        return """Create a complete personalized fitness and nutrition plan from my requirements.
+
+${about}Return ONLY raw JSON.
+- Output only the JSON object. Start your reply with { and end it with }.
+- Do NOT wrap the JSON in any tag such as <escape>, <json>, <answer> or <output>.
+- Do NOT use Markdown code fences, comments, trailing commas or explanations.
+- Do NOT escape square brackets or any other characters with backslashes.
 
 Use this structure:
 {
@@ -63,7 +80,7 @@ Use this structure:
 }
 
 RULES:
-- Adapt the plan to the user's actual goal, experience, equipment, schedule and limitations.
+- Adapt the plan to my age, height, weight, goal, experience, equipment, schedule and limitations.
 - Support strength training, home workouts, calisthenics, jogging, running, cycling, sports, cardio, mobility and stretching.
 - Strength activities can use sets, reps, weight and equipment.
 - Cardio can use duration_minutes and distance_km.
@@ -76,7 +93,8 @@ RULES:
 - Never invent missing personal details, limitations or equipment.
 - Use numbers for numeric values and strings for text.
 - Ensure the JSON is valid.
-- Include workouts and nutrition when requested. Use empty arrays if the user did not request or provide enough information for a section.
+- Include workouts and nutrition when requested. Use empty arrays if I did not provide enough information for a section.
 
-Generate the plan from the user's requirements."""
+Generate the plan from my requirements."""
+    }
 }

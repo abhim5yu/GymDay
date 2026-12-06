@@ -11,9 +11,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.gymday.data.UserProfile
 import com.gymday.ui.home.HomeScreen
 import com.gymday.ui.importplan.ImportPlanScreen
 import com.gymday.ui.nutrition.NutritionScreen
+import com.gymday.ui.onboarding.OnboardingScreen
 import com.gymday.ui.planner.PlannerScreen
 import com.gymday.ui.settings.SettingsScreen
 import com.gymday.ui.theme.GymDayTheme
@@ -26,14 +28,26 @@ fun GymDayRoot() {
     val preferences = remember { activity.getSharedPreferences("gymday_appearance", android.content.Context.MODE_PRIVATE) }
     var themeMode by remember { mutableStateOf(preferences.getString("theme_mode", "system") ?: "system") }
     val startDay = remember { activity.getIntentDay() }
+    val onboarded = remember { UserProfile.isOnboarded(activity) }
 
     fun changeTheme(mode: String) {
         themeMode = mode
         preferences.edit().putString("theme_mode", mode).apply()
     }
 
+    val start = when {
+        !onboarded -> "onboarding"
+        startDay != null -> "workout/$startDay"
+        else -> "planner"
+    }
+
     GymDayTheme(themeMode) {
-        NavHost(navController = nav, startDestination = if (startDay != null) "workout/$startDay" else "planner") {
+        NavHost(navController = nav, startDestination = start) {
+            composable("onboarding") {
+                OnboardingScreen(onFinish = {
+                    nav.navigate("planner") { popUpTo("onboarding") { inclusive = true } }
+                })
+            }
             composable("planner") {
                 PlannerScreen(
                     themeMode = themeMode,
