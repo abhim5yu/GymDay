@@ -29,7 +29,7 @@ object PlanTextParser {
     fun parsePlan(text: String): ParsedPlan {
         val json = extractJson(text)
         if (json != null) {
-            return try { parseJson(JSONObject(json)) }
+            return try { parseJson(JSONObject(desanitizeMarkdownEscapes(json))) }
             catch (e: Exception) { throw IllegalArgumentException("Invalid GymDay JSON: ${e.message ?: "check the JSON structure"}") }
         }
         return parseLegacyText(text)
@@ -42,6 +42,17 @@ object PlanTextParser {
         val end = cleaned.lastIndexOf('}')
         return if (start >= 0 && end > start) cleaned.substring(start, end + 1) else null
     }
+
+    /**
+     * Some AI chat UIs let you copy their *markdown source* rather than the rendered reply —
+     * square brackets (and a few other markdown-special characters) come through backslash-escaped,
+     * e.g. `\["Mon", "Thu"\]` instead of `["Mon", "Thu"]`. That isn't valid JSON and fails to parse
+     * with a cryptic "Expected literal value" error pointing at the first array. Undo that escaping
+     * before parsing — this mirrors the same fix already present in the reference HTML prototype's
+     * own `parseAI()` (`.replace(/\\([\[\]_*#~-])/g,'$1')`), which this Kotlin port had not picked up.
+     */
+    private fun desanitizeMarkdownEscapes(json: String): String =
+        json.replace(Regex("""\\([\[\]_*#~-])"""), "$1")
 
     private fun parseJson(root: JSONObject): ParsedPlan {
         val days = mutableListOf<ParsedDay>()
