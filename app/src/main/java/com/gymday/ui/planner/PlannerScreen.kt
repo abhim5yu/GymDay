@@ -286,8 +286,10 @@ private fun HomeWorkoutBlock(workout: PlannerWorkoutEntity, mode: String, vm: Pl
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (mode == "g") Text("${i + 1}", Modifier.padding(end = 10.dp), color = NeonLime, fontWeight = FontWeight.Bold)
-                if (item.mediaPath != null) AsyncImage(File(item.mediaPath), item.name, Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
-                else Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(Surface), contentAlignment = Alignment.Center) { Icon(Icons.Default.FitnessCenter, null, tint = TextSecondary) }
+                if (mode != "l") {
+                    if (item.mediaPath != null) AsyncImage(File(item.mediaPath), item.name, Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
+                    else Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(Surface), contentAlignment = Alignment.Center) { Icon(Icons.Default.FitnessCenter, null, tint = TextSecondary) }
+                }
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(item.name, color = if (item.isCompleted) TextSecondary else TextPrimary, fontWeight = FontWeight.SemiBold)
