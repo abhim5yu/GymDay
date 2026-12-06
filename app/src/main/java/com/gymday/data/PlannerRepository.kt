@@ -86,8 +86,7 @@ class PlannerRepository @Inject constructor(
     suspend fun importPlan(parsed: List<ParsedPlannerWorkout>, replace: Boolean) {
         if (replace) dao.clearWorkouts()
         parsed.forEach { plan ->
-            val id = if (replace) addWorkout(plan.name)
-                else dao.findWorkoutByName(plan.name)?.id ?: addWorkout(plan.name)
+            val id = dao.findWorkoutByName(plan.name)?.id ?: addWorkout(plan.name)
             plan.exercises.forEach { exercise ->
                 addExercise(id, exercise.name, exercise.sets, exercise.reps, exercise.weightKg, null)
             }
