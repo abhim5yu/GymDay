@@ -65,6 +65,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines)
     implementation(libs.coil.compose)
     implementation(libs.coil.gif)
+    implementation(libs.coil.video)
     implementation(libs.coil.network)
     implementation(libs.hilt.android)
     implementation(libs.hilt.navigation.compose)

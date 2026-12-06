@@ -21,5 +21,7 @@ data class ExerciseEntity(
     val notes: String = "",
     val mediaPath: String? = null,
     val instructionSteps: String = "",
-    val targetMuscles: String = ""
+    val targetMuscles: String = "",
+    /** Manual drag/move-to-reorder position within its day; lower sorts first. Ties fall back to [id]. */
+    val sortOrder: Int = 0
 )

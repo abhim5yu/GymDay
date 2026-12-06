@@ -17,6 +17,7 @@ class WorkoutRepository @Inject constructor(
 ) {
     fun workouts() = dao.observeWorkouts()
     fun exercises(day: Int) = dao.observeExercises(day)
+    fun exerciseCount(day: Int) = dao.observeExerciseCount(day)
     fun workout(day: Int) = dao.observeWorkout(day)
 
     suspend fun saveSplit(day: Int, name: String) {
@@ -25,7 +26,8 @@ class WorkoutRepository @Inject constructor(
     }
 
     suspend fun addExercise(exercise: ExerciseEntity) {
-        dao.insertExercise(exercise)
+        val next = dao.maxSortOrder(exercise.dayOfWeek) + 1
+        dao.insertExercise(exercise.copy(sortOrder = next))
         refreshWidget()
     }
 
@@ -39,11 +41,23 @@ class WorkoutRepository @Inject constructor(
         refreshWidget()
     }
 
+    /** Persists a new move-up/down position for every exercise in [orderedIds], in that order. */
+    suspend fun reorderExercises(day: Int, orderedIds: List<Long>) {
+        val current = dao.getExercises(day).associateBy { it.id }
+        val reordered = orderedIds.mapIndexedNotNull { index, id -> current[id]?.copy(sortOrder = index) }
+        if (reordered.isNotEmpty()) dao.updateExercises(reordered)
+        refreshWidget()
+    }
+
     suspend fun importMedia(uri: Uri): String {
         val mime = context.contentResolver.getType(uri) ?: "image/*"
         val ext = when {
             mime.contains("gif") -> ".gif"
             mime.contains("png") -> ".png"
+            mime == "video/webm" -> ".webm"
+            mime == "video/3gpp" -> ".3gp"
+            mime.contains("quicktime") -> ".mov"
+            mime.startsWith("video/") -> ".mp4"
             else -> ".jpg"
         }
         val dir = File(context.filesDir, "exercise_media").apply { mkdirs() }
@@ -71,12 +85,12 @@ class WorkoutRepository @Inject constructor(
         days.forEach { day ->
             dao.upsertWorkout(WorkoutEntity(day.dayOfWeek, day.splitName))
             dao.deleteExercisesForDay(day.dayOfWeek)
-            day.exercises.forEach { ex ->
+            day.exercises.forEachIndexed { index, ex ->
                 dao.insertExercise(
                     ExerciseEntity(
                         dayOfWeek = day.dayOfWeek, name = ex.name, sets = ex.sets, reps = ex.reps,
                         weight = ex.weight, notes = ex.notes, mediaPath = ex.mediaUrl,
-                        instructionSteps = ex.steps, targetMuscles = ex.muscles
+                        instructionSteps = ex.steps, targetMuscles = ex.muscles, sortOrder = index
                     )
                 )
             }

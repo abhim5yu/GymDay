@@ -25,6 +25,12 @@ fun GymDayRoot() {
     val preferences = remember { activity.getSharedPreferences("gymday_appearance", android.content.Context.MODE_PRIVATE) }
     var themeMode by remember { mutableStateOf(preferences.getString("theme_mode", "system") ?: "system") }
     val startDay = remember { activity.getIntentDay() }
+
+    fun changeTheme(mode: String) {
+        themeMode = mode
+        preferences.edit().putString("theme_mode", mode).apply()
+    }
+
     GymDayTheme(themeMode) {
         NavHost(navController = nav, startDestination = if (startDay != null) "workout/$startDay" else "home") {
             composable("home") {
@@ -32,7 +38,9 @@ fun GymDayRoot() {
                     onOpenDay = { nav.navigate("workout/$it") },
                     onNutrition = { nav.navigate("nutrition") },
                     onImportPlan = { nav.navigate("import") },
-                    onSettings = { nav.navigate("settings") }
+                    onSettings = { nav.navigate("settings") },
+                    themeMode = themeMode,
+                    onThemeChange = ::changeTheme
                 )
             }
             composable("workout/{day}", arguments = listOf(navArgument("day") { type = NavType.IntType })) {
@@ -44,10 +52,7 @@ fun GymDayRoot() {
                 SettingsScreen(
                     onBack = { nav.popBackStack() },
                     themeMode = themeMode,
-                    onThemeChange = {
-                        themeMode = it
-                        preferences.edit().putString("theme_mode", it).apply()
-                    }
+                    onThemeChange = ::changeTheme
                 )
             }
         }

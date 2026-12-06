@@ -33,5 +33,9 @@ class WorkoutViewModel @Inject constructor(private val repository: WorkoutReposi
     fun toggle(item: ExerciseEntity) = viewModelScope.launch { repository.updateExercise(item.copy(isCompleted = !item.isCompleted)) }
     fun update(item: ExerciseEntity) = viewModelScope.launch { repository.updateExercise(item) }
     fun delete(id: Long) = viewModelScope.launch { repository.deleteExercise(id) }
+    fun reorder(orderedIds: List<Long>) = viewModelScope.launch { repository.reorderExercises(selectedDay.value, orderedIds) }
     suspend fun importMedia(uri: Uri): String = repository.importMedia(uri)
+
+    /** Live exercise count for any day — used by Home's "Tomorrow" tile without disturbing [exercises], which tracks only the selected day. */
+    fun exerciseCountFlow(day: Int): Flow<Int> = repository.exerciseCount(day)
 }
