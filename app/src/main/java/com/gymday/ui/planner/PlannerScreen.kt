@@ -2,6 +2,7 @@ package com.gymday.ui.planner
 
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.ClipboardManager
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -55,8 +56,11 @@ import coil3.compose.AsyncImage
 import com.gymday.data.PlannerExerciseEntity
 import com.gymday.data.PlannerWorkoutEntity
 import com.gymday.ui.PlannerViewModel
+import com.gymday.ui.common.MediaFullscreenDialog
 import com.gymday.ui.theme.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -79,7 +83,7 @@ fun PlannerScreen(
     var selectedDay by remember { mutableIntStateOf(Calendar.getInstance().get(Calendar.DAY_OF_WEEK) - 1) }
     val workouts by vm.workouts.collectAsState()
     val scheduledIds by vm.scheduledIds(selectedDay).collectAsState(initial = emptyList())
-    val tomorrowIds by vm.scheduledIds((selectedDay + 1) % 7).collectAsState(initial = emptyList())
+    val tomorrowIds by vm.scheduledIds(Calendar.getInstance().get(Calendar.DAY_OF_WEEK) % 7).collectAsState(initial = emptyList())
     var showWorkoutDialog by remember { mutableStateOf(false) }
     var editingWorkout by remember { mutableStateOf<PlannerWorkoutEntity?>(null) }
     var viewMode by remember { mutableStateOf("f") }
@@ -93,6 +97,13 @@ fun PlannerScreen(
     val context = LocalContext.current
 
     val selectedWorkouts = workouts.filter { it.id in scheduledIds }
+    val selectedExerciseFlows = remember(selectedWorkouts.map { it.id }) { selectedWorkouts.map { vm.exercises(it.id) } }
+    val selectedExercises by remember(selectedWorkouts.map { it.id }) {
+        if (selectedExerciseFlows.isEmpty()) flowOf(emptyList<PlannerExerciseEntity>())
+        else combine(selectedExerciseFlows) { lists -> lists.flatMap { it } }
+    }.collectAsState(initial = emptyList())
+    val completedCount = selectedExercises.count { it.isCompleted }
+    val completionPercent = if (selectedExercises.isEmpty()) 0 else completedCount * 100 / selectedExercises.size
     val tomorrowWorkouts = workouts.filter { it.id in tomorrowIds }
 
     Column(Modifier.fillMaxSize().background(Background)) {
@@ -154,8 +165,15 @@ fun PlannerScreen(
                         Column(Modifier.weight(1f).heightIn(min = 120.dp).premiumCard(22.dp).padding(16.dp)) {
                             Icon(Icons.Default.CheckCircle, null, tint = NeonLime)
                             Spacer(Modifier.height(12.dp))
-                            Text(selectedWorkouts.size.toString(), color = TextPrimary, fontSize = 30.sp, fontWeight = FontWeight.Black)
-                            Text("Scheduled workouts", color = TextSecondary, fontSize = 12.sp)
+                            Text("$completionPercent%", color = TextPrimary, fontSize = 30.sp, fontWeight = FontWeight.Black)
+                            Text("$completedCount / ${selectedExercises.size} completed", color = TextSecondary, fontSize = 12.sp)
+                            Spacer(Modifier.height(8.dp))
+                            LinearProgressIndicator(
+                                progress = { completionPercent / 100f },
+                                modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
+                                color = NeonLime,
+                                trackColor = SurfaceAlt
+                            )
                         }
                     }
 
@@ -369,6 +387,7 @@ private fun WorkoutLibraryCard(workout: PlannerWorkoutEntity, vm: PlannerViewMod
     if (showExerciseDialog) {
         ExerciseEditorDialog(
             initial = editingExercise,
+            onImportMedia = { uri -> vm.importMedia(uri) },
             onDismiss = { showExerciseDialog = false },
             onSave = { name, s, r, weight, path ->
                 if (editingExercise == null) vm.addExercise(workout.id, name, s, r, weight, path)
@@ -400,6 +419,7 @@ private fun WorkoutNameDialog(initial: String, onDismiss: () -> Unit, onSave: (S
 @Composable
 private fun ExerciseEditorDialog(
     initial: PlannerExerciseEntity?,
+    onImportMedia: suspend (Uri) -> String,
     onDismiss: () -> Unit,
     onSave: (String, Int, Int, Double, String?) -> Unit,
     onDelete: (() -> Unit)?
@@ -411,15 +431,11 @@ private fun ExerciseEditorDialog(
     var reps by remember(initial) { mutableStateOf(initial?.reps?.toString() ?: "10") }
     var kg by remember(initial) { mutableStateOf(initial?.weightKg?.toString() ?: "0") }
     var media by remember(initial) { mutableStateOf(initial?.mediaPath) }
+    var fullscreen by remember { mutableStateOf(false) }
+    var pasteMessage by remember { mutableStateOf<String?>(null) }
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
-        if (uri != null) scope.launch {
-            val clip = context.contentResolver
-            val mime = clip.getType(uri) ?: "image/jpeg"
-            val ext = if (mime.startsWith("video/")) ".mp4" else if (mime.contains("gif")) ".gif" else ".jpg"
-            val file = File(context.filesDir, "planner_media_${System.currentTimeMillis()}$ext")
-            clip.openInputStream(uri)?.use { input -> file.outputStream().use(input::copyTo) }
-            media = file.absolutePath
-        }
+        if (uri != null) scope.launch { media = onImportMedia(uri) }
     }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -433,13 +449,28 @@ private fun ExerciseEditorDialog(
                 }
                 OutlinedTextField(kg, { kg = it }, label = { Text("Weight (kg)") }, singleLine = true)
                 if (media != null) {
-                    AsyncImage(File(media!!), "Exercise reference", Modifier.fillMaxWidth().height(130.dp).clip(RoundedCornerShape(14.dp)), contentScale = ContentScale.Crop)
-                    TextButton(onClick = { media = null }) { Text("Remove reference") }
+                    AsyncImage(
+                        File(media!!), "Exercise reference",
+                        Modifier.fillMaxWidth().height(130.dp).clip(RoundedCornerShape(14.dp)).clickable { fullscreen = true },
+                        contentScale = ContentScale.Crop
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { fullscreen = true }) { Text("View full screen") }
+                        TextButton(onClick = { media = null }) { Text("Remove reference") }
+                    }
                 }
                 OutlinedButton(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Default.Image, null); Spacer(Modifier.width(6.dp)); Text(if (media == null) "Add image / GIF / video" else "Change reference")
                 }
-                Text("Paste support: select a reference from your gallery. Clipboard image import is not available in this editor yet.", color = TextSecondary, fontSize = 11.sp)
+                OutlinedButton(onClick = {
+                    val clip = clipboard?.primaryClip
+                    val uri = if (clip != null && clip.itemCount > 0) clip.getItemAt(0).uri else null
+                    if (uri == null) pasteMessage = "No image or video URI found on clipboard."
+                    else scope.launch { runCatching { onImportMedia(uri) }.onSuccess { media = it; pasteMessage = "Reference pasted." }.onFailure { pasteMessage = it.message ?: "Paste failed." } }
+                }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.ContentPaste, null); Spacer(Modifier.width(6.dp)); Text("Paste from clipboard")
+                }
+                pasteMessage?.let { Text(it, color = TextSecondary, fontSize = 11.sp) }
             }
         },
         confirmButton = { TextButton(onClick = {
@@ -450,6 +481,7 @@ private fun ExerciseEditorDialog(
             TextButton(onClick = onDismiss) { Text("Cancel") }
         } }
     )
+    if (fullscreen && media != null) MediaFullscreenDialog(media!!) { fullscreen = false }
 }
 
 @Composable
