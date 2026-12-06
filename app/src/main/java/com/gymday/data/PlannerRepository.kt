@@ -39,6 +39,14 @@ class PlannerRepository @Inject constructor(
         dao.updateWorkouts(items.mapIndexed { index, workout -> workout.copy(sortOrder = index) })
     }
 
+    /** Saves a full new workout order (used by drag-and-drop). */
+    suspend fun reorderWorkouts(orderedIds: List<Long>) {
+        val byId = dao.getWorkouts().associateBy { it.id }
+        val ids = orderedIds.toSet()
+        val ordered = orderedIds.mapNotNull { byId[it] } + byId.values.filter { it.id !in ids }
+        dao.updateWorkouts(ordered.mapIndexed { index, workout -> workout.copy(sortOrder = index) })
+    }
+
     suspend fun toggleSchedule(day: Int, workoutId: Long, enabled: Boolean) {
         if (enabled) dao.addSchedule(PlannerScheduleEntity(day, workoutId))
         else dao.removeSchedule(day, workoutId)
@@ -65,6 +73,14 @@ class PlannerRepository @Inject constructor(
         val moved = items.removeAt(from)
         items.add(to, moved)
         dao.updateExercises(items.mapIndexed { index, exercise -> exercise.copy(sortOrder = index) })
+    }
+
+    /** Saves a full new exercise order for one workout (used by drag-and-drop). */
+    suspend fun reorderExercises(workoutId: Long, orderedIds: List<Long>) {
+        val byId = dao.getExercises(workoutId).associateBy { it.id }
+        val ids = orderedIds.toSet()
+        val ordered = orderedIds.mapNotNull { byId[it] } + byId.values.filter { it.id !in ids }
+        dao.updateExercises(ordered.mapIndexed { index, exercise -> exercise.copy(sortOrder = index) })
     }
 
     suspend fun importMedia(uri: Uri): String {

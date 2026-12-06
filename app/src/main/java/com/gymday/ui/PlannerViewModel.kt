@@ -24,6 +24,7 @@ class PlannerViewModel @Inject constructor(private val repository: PlannerReposi
     fun renameWorkout(id: Long, name: String) = viewModelScope.launch { runCatching { repository.renameWorkout(id, name) }.onFailure { _message.value = it.message } }
     fun deleteWorkout(id: Long) = viewModelScope.launch { repository.deleteWorkout(id) }
     fun moveWorkout(id: Long, direction: Int) = viewModelScope.launch { repository.moveWorkout(id, direction) }
+    fun reorderWorkouts(orderedIds: List<Long>) = viewModelScope.launch { repository.reorderWorkouts(orderedIds) }
     fun schedule(day: Int, id: Long, enabled: Boolean) = viewModelScope.launch { repository.toggleSchedule(day, id, enabled) }
     fun addExercise(id: Long, name: String, sets: Int, reps: Int, kg: Double, media: String?) =
         viewModelScope.launch { runCatching { repository.addExercise(id, name, sets, reps, kg, media) }.onFailure { _message.value = it.message } }
@@ -31,6 +32,8 @@ class PlannerViewModel @Inject constructor(private val repository: PlannerReposi
     fun deleteExercise(id: Long) = viewModelScope.launch { repository.deleteExercise(id) }
     fun moveExercise(workoutId: Long, exerciseId: Long, direction: Int) =
         viewModelScope.launch { repository.moveExercise(workoutId, exerciseId, direction) }
+    fun reorderExercises(workoutId: Long, orderedIds: List<Long>) =
+        viewModelScope.launch { repository.reorderExercises(workoutId, orderedIds) }
     suspend fun importMedia(uri: Uri) = repository.importMedia(uri)
 
     fun parsePlan(raw: String): List<ParsedPlannerWorkout> {
