@@ -329,6 +329,8 @@ fun PlannerScreen(
 @Composable
 private fun HomeWorkoutBlock(workout: PlannerWorkoutEntity, mode: String, vm: PlannerViewModel, index: Int) {
     val exercises by vm.exercises(workout.id).collectAsState(initial = emptyList())
+    // Tapping the image opens the reference full screen; tapping anywhere else on the row toggles done.
+    var viewingMedia by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxWidth().premiumCard(22.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(workout.name, Modifier.weight(1f), color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -345,8 +347,12 @@ private fun HomeWorkoutBlock(workout: PlannerWorkoutEntity, mode: String, vm: Pl
             ) {
                 if (mode == "g") Text("${i + 1}", Modifier.padding(end = 10.dp), color = NeonLime, fontWeight = FontWeight.Bold)
                 if (mode != "l") {
-                    if (item.mediaPath != null) AsyncImage(File(item.mediaPath), item.name, Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
-                    else Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(Surface), contentAlignment = Alignment.Center) { Icon(Icons.Default.FitnessCenter, null, tint = TextSecondary) }
+                    if (item.mediaPath != null) AsyncImage(
+                        File(item.mediaPath), item.name,
+                        Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)).clickable { viewingMedia = item.mediaPath },
+                        contentScale = ContentScale.Crop
+                    )
+                    else Box(Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)).background(Surface), contentAlignment = Alignment.Center) { Icon(Icons.Default.FitnessCenter, null, tint = TextSecondary) }
                 }
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
@@ -357,6 +363,7 @@ private fun HomeWorkoutBlock(workout: PlannerWorkoutEntity, mode: String, vm: Pl
             }
         }
     }
+    viewingMedia?.let { path -> MediaFullscreenDialog(path) { viewingMedia = null } }
 }
 
 @Composable
@@ -631,7 +638,7 @@ private const val AI_EXAMPLE = """{
       { "name": "Seated Row", "sets": 3, "reps": 12, "weight": 45 }
     ] },
     { "name": "Legs", "days": ["Wed", "Sat"], "exercises": [
-      { "name": "Back Squat", "sets": 4, "reps": 8, "weight": 80 },
+      { "name": "Back Squat", "sets": 4, "reps": 8, "weight": 60 },
       { "name": "Plank", "sets": 3, "reps": 1, "weight": 0 }
     ] }
   ]
