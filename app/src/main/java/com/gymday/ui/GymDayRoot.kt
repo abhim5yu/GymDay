@@ -14,6 +14,7 @@ import androidx.navigation.navArgument
 import com.gymday.ui.home.HomeScreen
 import com.gymday.ui.importplan.ImportPlanScreen
 import com.gymday.ui.nutrition.NutritionScreen
+import com.gymday.ui.planner.PlannerScreen
 import com.gymday.ui.settings.SettingsScreen
 import com.gymday.ui.theme.GymDayTheme
 import com.gymday.ui.workout.WorkoutScreen
@@ -32,7 +33,15 @@ fun GymDayRoot() {
     }
 
     GymDayTheme(themeMode) {
-        NavHost(navController = nav, startDestination = if (startDay != null) "workout/$startDay" else "home") {
+        NavHost(navController = nav, startDestination = if (startDay != null) "workout/$startDay" else "planner") {
+            composable("planner") {
+                PlannerScreen(
+                    themeMode = themeMode,
+                    onThemeChange = ::changeTheme,
+                    onSettings = { nav.navigate("settings") },
+                    onNutrition = { nav.navigate("nutrition") }
+                )
+            }
             composable("home") {
                 HomeScreen(
                     onOpenDay = { nav.navigate("workout/$it") },

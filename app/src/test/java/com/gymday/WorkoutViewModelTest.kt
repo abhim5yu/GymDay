@@ -21,6 +21,7 @@ class WorkoutViewModelTest {
     @Before fun setup() {
         Dispatchers.setMain(StandardTestDispatcher())
         every { repo.workout(any()) } returns flowOf(null)
+        every { repo.workouts() } returns flowOf(emptyList())
         every { repo.exercises(any()) } returns flowOf(emptyList())
         vm = WorkoutViewModel(repo)
     }
