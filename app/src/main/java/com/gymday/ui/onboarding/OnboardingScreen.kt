@@ -270,7 +270,9 @@ private fun Ruler(
     val pxPerUnit = with(LocalDensity.current) { 12.dp.toPx() }
     val currentValue by rememberUpdatedState(value)
     val currentOnChange by rememberUpdatedState(onChange)
+    // Theme tokens are read here, in composable scope, and captured by the draw lambda below.
     val tick = TextPrimary
+    val accent = NeonLime
     Canvas(
         modifier.pointerInput(vertical) {
             detectDragGestures { change, drag ->
@@ -301,6 +303,6 @@ private fun Ruler(
         }
         val mid = if (vertical) Offset(0f, center) else Offset(center, 0f)
         val midEnd = if (vertical) Offset(cross, center) else Offset(center, cross)
-        drawLine(color = NeonLime, start = mid, end = midEnd, strokeWidth = 4f)
+        drawLine(color = accent, start = mid, end = midEnd, strokeWidth = 4f)
     }
 }
