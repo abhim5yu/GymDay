@@ -21,8 +21,8 @@ abstract class GymDayDatabase : RoomDatabase() {
     companion object {
         val MIGRATION_3_4 = object : Migration(3, 4) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("CREATE TABLE IF NOT EXISTS planner_workouts (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL, sortOrder INTEGER NOT NULL DEFAULT 0)")
-                db.execSQL("CREATE TABLE IF NOT EXISTS planner_exercises (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, workoutId INTEGER NOT NULL, name TEXT NOT NULL, sets INTEGER NOT NULL DEFAULT 3, reps INTEGER NOT NULL DEFAULT 10, weightKg REAL NOT NULL DEFAULT 0, isCompleted INTEGER NOT NULL DEFAULT 0, mediaPath TEXT, sortOrder INTEGER NOT NULL DEFAULT 0, FOREIGN KEY(workoutId) REFERENCES planner_workouts(id) ON UPDATE NO ACTION ON DELETE CASCADE)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS planner_workouts (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL, sortOrder INTEGER NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS planner_exercises (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, workoutId INTEGER NOT NULL, name TEXT NOT NULL, sets INTEGER NOT NULL, reps INTEGER NOT NULL, weightKg REAL NOT NULL, isCompleted INTEGER NOT NULL, mediaPath TEXT, sortOrder INTEGER NOT NULL, FOREIGN KEY(workoutId) REFERENCES planner_workouts(id) ON UPDATE NO ACTION ON DELETE CASCADE)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_planner_exercises_workoutId ON planner_exercises(workoutId)")
                 db.execSQL("CREATE TABLE IF NOT EXISTS planner_schedule (dayOfWeek INTEGER NOT NULL, workoutId INTEGER NOT NULL, PRIMARY KEY(dayOfWeek, workoutId), FOREIGN KEY(workoutId) REFERENCES planner_workouts(id) ON UPDATE NO ACTION ON DELETE CASCADE)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_planner_schedule_workoutId ON planner_schedule(workoutId)")
