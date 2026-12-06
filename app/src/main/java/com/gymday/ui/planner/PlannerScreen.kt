@@ -638,7 +638,7 @@ private const val AI_EXAMPLE = """{
       { "name": "Seated Row", "sets": 3, "reps": 12, "weight": 45 }
     ] },
     { "name": "Legs", "days": ["Wed", "Sat"], "exercises": [
-      { "name": "Back Squat", "sets": 4, "reps": 8, "weight": 60 },
+      { "name": "Back Squat", "sets": 4, "reps": 8, "weight": 80 },
       { "name": "Plank", "sets": 3, "reps": 1, "weight": 0 }
     ] }
   ]
