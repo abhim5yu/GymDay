@@ -27,15 +27,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gymday.data.UserProfile
+import com.gymday.ui.theme.Background
+import com.gymday.ui.theme.Border
+import com.gymday.ui.theme.NeonLime
+import com.gymday.ui.theme.OnLime
+import com.gymday.ui.theme.SurfaceAlt
+import com.gymday.ui.theme.TextPrimary
+import com.gymday.ui.theme.TextSecondary
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
-
-private val Forest = Color(0xFF0B5E41)
-private val Mint = Color(0xFFB7F27E)
-private val Paper = Color(0xFFF3FAE0)
-private val Track = Color(0xFFCFEBA8)
-private val Ink = Color(0xFF0F3B2B)
 
 private const val AGE_MIN = 10
 private const val AGE_MAX = 80
@@ -43,7 +44,7 @@ private const val LB_PER_KG = 2.20462
 
 /**
  * Three-step onboarding: Age (wheel), Weight (ruler, kg/lb), Height (vertical ruler, cm).
- * Saves the result as a [UserProfile] and calls [onFinish].
+ * Colours come from the app's theme tokens, so it follows the light and dark modes.
  */
 @Composable
 fun OnboardingScreen(onFinish: () -> Unit) {
@@ -58,7 +59,7 @@ fun OnboardingScreen(onFinish: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(Paper)
+            .background(Background)
             .statusBarsPadding()
             .padding(horizontal = 22.dp, vertical = 14.dp)
     ) {
@@ -67,15 +68,15 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                 Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .background(Mint)
+                    .background(SurfaceAlt)
                     .clickable(enabled = step > 0) { step-- },
                 contentAlignment = Alignment.Center
             ) {
-                Text("‹", color = Forest, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text("‹", color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             }
             Text(
                 titles[step], Modifier.weight(1f),
-                color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center
+                color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center
             )
             Spacer(Modifier.size(44.dp))
         }
@@ -83,7 +84,7 @@ fun OnboardingScreen(onFinish: () -> Unit) {
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             titles.indices.forEach { i ->
-                Box(Modifier.weight(1f).height(6.dp).clip(CircleShape).background(if (i <= step) Forest else Track))
+                Box(Modifier.weight(1f).height(6.dp).clip(CircleShape).background(if (i <= step) NeonLime else Border))
             }
         }
 
@@ -94,12 +95,12 @@ fun OnboardingScreen(onFinish: () -> Unit) {
             else -> "What's Your Height?" to "Add your height. This information helps us calculate your fitness stats."
         }
         Text(
-            question, color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Black,
+            question, color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Black,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            hint, color = Ink.copy(alpha = 0.6f), fontSize = 13.sp,
+            hint, color = TextSecondary, fontSize = 13.sp,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
         )
 
@@ -114,14 +115,14 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                             Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(24.dp))
-                                .background(Mint)
+                                .background(NeonLime.copy(alpha = 0.16f))
                                 .padding(vertical = 18.dp, horizontal = 12.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
                                     "${shown.roundToInt()} ${if (weightInKg) "kg" else "lb"}",
-                                    color = Forest, fontSize = 30.sp, fontWeight = FontWeight.Black
+                                    color = TextPrimary, fontSize = 30.sp, fontWeight = FontWeight.Black
                                 )
                                 Spacer(Modifier.height(12.dp))
                                 Ruler(
@@ -135,23 +136,23 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                         Box(
                             Modifier
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(Forest)
+                                .background(NeonLime)
                                 .clickable { weightInKg = !weightInKg }
                                 .padding(horizontal = 16.dp, vertical = 8.dp)
                         ) {
-                            Text(if (weightInKg) "KG ▾" else "LB ▾", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text(if (weightInKg) "KG ▾" else "LB ▾", color = OnLime, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         }
                     }
                 }
                 else -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("${heightCm.roundToInt()} cm", color = Forest, fontSize = 30.sp, fontWeight = FontWeight.Black)
+                    Text("${heightCm.roundToInt()} cm", color = TextPrimary, fontSize = 30.sp, fontWeight = FontWeight.Black)
                     Spacer(Modifier.height(12.dp))
                     Box(
                         Modifier
                             .width(150.dp)
                             .height(280.dp)
                             .clip(RoundedCornerShape(24.dp))
-                            .background(Mint)
+                            .background(NeonLime.copy(alpha = 0.16f))
                             .padding(vertical = 16.dp, horizontal = 14.dp)
                     ) {
                         Ruler(
@@ -166,9 +167,9 @@ fun OnboardingScreen(onFinish: () -> Unit) {
 
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ActionButton("Previous", Mint, Forest, Modifier.weight(1f), enabled = step > 0) { step-- }
+            ActionButton("Previous", SurfaceAlt, TextPrimary, Modifier.weight(1f), enabled = step > 0) { step-- }
             ActionButton(
-                if (step == 2) "Finish" else "Next", Forest, Color.White, Modifier.weight(1f), enabled = true
+                if (step == 2) "Finish" else "Next", NeonLime, OnLime, Modifier.weight(1f), enabled = true
             ) {
                 if (step < 2) {
                     step++
@@ -242,10 +243,10 @@ private fun AgeWheel(age: Int, onChange: (Int) -> Unit) {
         items(ages) { a ->
             val isSel = a == selected
             Box(Modifier.fillMaxWidth().height(itemHeight), contentAlignment = Alignment.Center) {
-                if (isSel) Box(Modifier.width(100.dp).height(56.dp).clip(RoundedCornerShape(18.dp)).background(Mint))
+                if (isSel) Box(Modifier.width(100.dp).height(56.dp).clip(RoundedCornerShape(18.dp)).background(NeonLime))
                 Text(
                     "$a",
-                    color = if (isSel) Forest else Ink.copy(alpha = 0.35f),
+                    color = if (isSel) OnLime else TextSecondary,
                     fontSize = if (isSel) 30.sp else 20.sp,
                     fontWeight = if (isSel) FontWeight.Black else FontWeight.Medium
                 )
@@ -269,6 +270,7 @@ private fun Ruler(
     val pxPerUnit = with(LocalDensity.current) { 12.dp.toPx() }
     val currentValue by rememberUpdatedState(value)
     val currentOnChange by rememberUpdatedState(onChange)
+    val tick = TextPrimary
     Canvas(
         modifier.pointerInput(vertical) {
             detectDragGestures { change, drag ->
@@ -291,7 +293,7 @@ private fun Ruler(
             val start = if (vertical) Offset(0f, pos) else Offset(pos, 0f)
             val end = if (vertical) Offset(len, pos) else Offset(pos, len)
             drawLine(
-                color = Forest.copy(alpha = if (major) 0.9f else 0.45f),
+                color = tick.copy(alpha = if (major) 0.8f else 0.4f),
                 start = start, end = end,
                 strokeWidth = if (major) 2.5f else 1.5f
             )
@@ -299,6 +301,6 @@ private fun Ruler(
         }
         val mid = if (vertical) Offset(0f, center) else Offset(center, 0f)
         val midEnd = if (vertical) Offset(cross, center) else Offset(center, cross)
-        drawLine(color = Forest, start = mid, end = midEnd, strokeWidth = 4f)
+        drawLine(color = NeonLime, start = mid, end = midEnd, strokeWidth = 4f)
     }
 }

@@ -15,8 +15,10 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.*
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import com.gymday.data.PlanPrompt
+import com.gymday.data.UserProfile
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +37,9 @@ fun ImportPlanScreen(onBack: () -> Unit, vm: ImportPlanViewModel = hiltViewModel
     val saved by vm.saved.collectAsState()
     val error by vm.error.collectAsState()
     val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+    // Built from the onboarding profile (age, height, weight) so the AI gets the user's real stats.
+    val prompt = remember { PlanPrompt.build(UserProfile.load(context)) }
     var promptCopied by remember { mutableStateOf(false) }
     var showPrompt by remember { mutableStateOf(false) }
     val dayNames = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
@@ -80,7 +85,7 @@ fun ImportPlanScreen(onBack: () -> Unit, vm: ImportPlanViewModel = hiltViewModel
                 }
                 OutlinedButton(
                     onClick = {
-                        clipboard.setText(AnnotatedString(PlanPrompt.TEXT))
+                        clipboard.setText(AnnotatedString(prompt))
                         promptCopied = true
                     },
                     modifier = Modifier.weight(1f),
@@ -95,7 +100,7 @@ fun ImportPlanScreen(onBack: () -> Unit, vm: ImportPlanViewModel = hiltViewModel
                 HorizontalDivider(color = Border, modifier = Modifier.padding(vertical = 8.dp))
                 SelectionContainer {
                     Text(
-                        PlanPrompt.TEXT,
+                        prompt,
                         color = TextSecondary,
                         fontSize = 11.sp,
                         lineHeight = 16.sp,
