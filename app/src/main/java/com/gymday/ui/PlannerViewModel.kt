@@ -23,6 +23,7 @@ class PlannerViewModel @Inject constructor(private val repository: PlannerReposi
     fun addWorkout(name: String) = viewModelScope.launch { runCatching { repository.addWorkout(name) }.onFailure { _message.value = it.message } }
     fun renameWorkout(id: Long, name: String) = viewModelScope.launch { runCatching { repository.renameWorkout(id, name) }.onFailure { _message.value = it.message } }
     fun deleteWorkout(id: Long) = viewModelScope.launch { repository.deleteWorkout(id) }
+    fun moveWorkout(id: Long, direction: Int) = viewModelScope.launch { repository.moveWorkout(id, direction) }
     fun schedule(day: Int, id: Long, enabled: Boolean) = viewModelScope.launch { repository.toggleSchedule(day, id, enabled) }
     fun addExercise(id: Long, name: String, sets: Int, reps: Int, kg: Double, media: String?) =
         viewModelScope.launch { runCatching { repository.addExercise(id, name, sets, reps, kg, media) }.onFailure { _message.value = it.message } }

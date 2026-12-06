@@ -29,6 +29,16 @@ class PlannerRepository @Inject constructor(
 
     suspend fun deleteWorkout(id: Long) = dao.deleteWorkout(id)
 
+    suspend fun moveWorkout(id: Long, direction: Int) {
+        val items = dao.getWorkouts().toMutableList()
+        val from = items.indexOfFirst { it.id == id }
+        val to = from + direction
+        if (from < 0 || to !in items.indices) return
+        val moved = items.removeAt(from)
+        items.add(to, moved)
+        dao.updateWorkouts(items.mapIndexed { index, workout -> workout.copy(sortOrder = index) })
+    }
+
     suspend fun toggleSchedule(day: Int, workoutId: Long, enabled: Boolean) {
         if (enabled) dao.addSchedule(PlannerScheduleEntity(day, workoutId))
         else dao.removeSchedule(day, workoutId)

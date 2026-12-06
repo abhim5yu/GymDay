@@ -211,7 +211,15 @@ fun PlannerScreen(
                         EmptyPlannerCard("No workouts yet", "Create a workout category, then add exercises and choose its training days.")
                     } else {
                         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            workouts.forEach { workout -> WorkoutLibraryCard(workout, vm) { editingWorkout = workout; showWorkoutDialog = true } }
+                            workouts.forEachIndexed { index, workout ->
+                                WorkoutLibraryCard(
+                                    workout = workout, vm = vm,
+                                    canMoveUp = index > 0, canMoveDown = index < workouts.lastIndex,
+                                    onMoveUp = { vm.moveWorkout(workout.id, -1) },
+                                    onMoveDown = { vm.moveWorkout(workout.id, 1) },
+                                    onEdit = { editingWorkout = workout; showWorkoutDialog = true }
+                                )
+                            }
                             Spacer(Modifier.height(16.dp))
                         }
                     }
@@ -320,8 +328,17 @@ private fun HomeWorkoutBlock(workout: PlannerWorkoutEntity, mode: String, vm: Pl
 }
 
 @Composable
-private fun WorkoutLibraryCard(workout: PlannerWorkoutEntity, vm: PlannerViewModel, onEdit: () -> Unit) {
+private fun WorkoutLibraryCard(
+    workout: PlannerWorkoutEntity,
+    vm: PlannerViewModel,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
+    onEdit: () -> Unit
+) {
     var expanded by remember { mutableStateOf(true) }
+    var pendingDeleteExercise by remember { mutableStateOf<PlannerExerciseEntity?>(null) }
     var editingExercise by remember { mutableStateOf<PlannerExerciseEntity?>(null) }
     var showExerciseDialog by remember { mutableStateOf(false) }
     var addingExercise by remember { mutableStateOf(false) }
@@ -342,6 +359,8 @@ private fun WorkoutLibraryCard(workout: PlannerWorkoutEntity, vm: PlannerViewMod
                 Text(workout.name, color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Text("${exercises.size} exercises", color = TextSecondary, fontSize = 12.sp)
             }
+            IconButton(onClick = onMoveUp, enabled = canMoveUp) { Text("↑", color = TextSecondary) }
+            IconButton(onClick = onMoveDown, enabled = canMoveDown) { Text("↓", color = TextSecondary) }
             IconButton(onClick = { expanded = !expanded }) { Text(if (expanded) "⌃" else "⌄", color = TextSecondary, fontSize = 20.sp) }
             IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, "Edit workout", tint = TextSecondary) }
         }
@@ -374,7 +393,7 @@ private fun WorkoutLibraryCard(workout: PlannerWorkoutEntity, vm: PlannerViewMod
                         exerciseName = item.name; sets = item.sets.toString(); reps = item.reps.toString(); kg = item.weightKg.toString(); mediaPath = item.mediaPath
                         addingExercise = false; showExerciseDialog = true
                     }) { Icon(Icons.Default.Edit, "Edit exercise", tint = TextSecondary) }
-                    IconButton(onClick = { vm.deleteExercise(item.id) }) { Icon(Icons.Default.Delete, "Delete exercise", tint = DangerRed) }
+                    IconButton(onClick = { pendingDeleteExercise = item }) { Icon(Icons.Default.Delete, "Delete exercise", tint = DangerRed) }
                 }
             }
             OutlinedButton(onClick = {
@@ -382,6 +401,16 @@ private fun WorkoutLibraryCard(workout: PlannerWorkoutEntity, vm: PlannerViewMod
                 addingExercise = true; showExerciseDialog = true
             }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text("Add exercise") }
         }
+    }
+
+    pendingDeleteExercise?.let { pending ->
+        AlertDialog(
+            onDismissRequest = { pendingDeleteExercise = null },
+            title = { Text("Delete exercise?") },
+            text = { Text("Delete '${pending.name}' from ${workout.name}?") },
+            confirmButton = { TextButton(onClick = { vm.deleteExercise(pending.id); pendingDeleteExercise = null }) { Text("Delete", color = DangerRed) } },
+            dismissButton = { TextButton(onClick = { pendingDeleteExercise = null }) { Text("Cancel") } }
+        )
     }
 
     if (showExerciseDialog) {
@@ -404,16 +433,26 @@ private fun WorkoutLibraryCard(workout: PlannerWorkoutEntity, vm: PlannerViewMod
 @Composable
 private fun WorkoutNameDialog(initial: String, onDismiss: () -> Unit, onSave: (String) -> Unit, onDelete: (() -> Unit)?) {
     var name by remember(initial) { mutableStateOf(initial) }
+    var confirmDelete by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial.isBlank()) "New workout" else "Edit workout") },
         text = { OutlinedTextField(name, { name = it }, label = { Text("Workout name") }, singleLine = true) },
         confirmButton = { TextButton(onClick = { if (name.isNotBlank()) onSave(name.trim()) }, enabled = name.isNotBlank()) { Text("Save") } },
         dismissButton = { Row(verticalAlignment = Alignment.CenterVertically) {
-            if (onDelete != null) TextButton(onClick = onDelete) { Text("Delete", color = DangerRed) }
+            if (onDelete != null) TextButton(onClick = { confirmDelete = true }) { Text("Delete", color = DangerRed) }
             TextButton(onClick = onDismiss) { Text("Cancel") }
         } }
     )
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Delete workout?") },
+            text = { Text("This also removes its exercise list and scheduled days.") },
+            confirmButton = { TextButton(onClick = { confirmDelete = false; onDelete?.invoke() }) { Text("Delete", color = DangerRed) } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } }
+        )
+    }
 }
 
 @Composable

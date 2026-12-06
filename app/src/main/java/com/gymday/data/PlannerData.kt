@@ -50,6 +50,12 @@ interface PlannerDao {
     @Query("SELECT * FROM planner_workouts ORDER BY sortOrder, id")
     fun observeWorkouts(): Flow<List<PlannerWorkoutEntity>>
 
+    @Query("SELECT * FROM planner_workouts ORDER BY sortOrder, id")
+    suspend fun getWorkouts(): List<PlannerWorkoutEntity>
+
+    @Update
+    suspend fun updateWorkouts(workouts: List<PlannerWorkoutEntity>)
+
     @Query("SELECT * FROM planner_exercises WHERE workoutId = :workoutId ORDER BY sortOrder, id")
     fun observeExercises(workoutId: Long): Flow<List<PlannerExerciseEntity>>
 
